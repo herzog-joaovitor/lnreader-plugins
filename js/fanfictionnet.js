@@ -51,21 +51,25 @@ var novelStatus_1 = require("@libs/novelStatus");
 var pluginError_1 = require("@libs/pluginError");
 var cheerio_1 = require("cheerio");
 /**
- * fanfiction.net: Cloudflare refuses plain requests, so the app's hidden
- * WebView reads the pages (`fetchViaWebview`). Do not try a plain request
- * first: it shares the WebView's cookies, and pages stopped loading when a
- * version did. A check that needs the person is reported as `Captcha`, for them
- * to pass in the WebView; the plugin never tries to.
+ * fanfiction.net, read from its mobile site. Phones asking for the desktop site
+ * can be sent to the mobile one, and the app's hidden WebView does not follow a
+ * page to another address: it waits until it times out.
+ *
+ * Cloudflare refuses plain requests, so that WebView (`fetchViaWebview`) reads
+ * every page. A check that needs the person is reported as `Captcha`, for them
+ * to pass in the visible WebView; the plugin never tries to.
  *
  * Paths: `s/<id>` for a story and `s/<id>/<n>` for a chapter. The site adds a
  * title slug to its links, which changes when a story is renamed, so it is
- * left out. A story has no page of its own: chapter 1 carries its details.
+ * left out. A story has no page of its own: chapter 1 carries its details. The
+ * mobile site numbers chapters without naming them, and shows the summary only
+ * in lists.
  */
 var WEBVIEW_TIMEOUT_MS = 30000;
 /** Opening a story asks for the same page as its first chapter. */
 var RECENT_PAGE_MS = 2 * 60 * 1000;
 var RECENT_PAGES = 4;
-var PAGE_READY = '#content_wrapper_inner';
+var PAGE_READY = '#content';
 var GENRES = [
     'Adventure',
     'Angst',
@@ -96,8 +100,10 @@ var FanFictionNetPlugin = /** @class */ (function () {
         this.id = 'fanfictionnet';
         this.name = 'FanFiction.net';
         this.icon = 'src/en/fanfictionnet/icon.png';
-        this.site = 'https://www.fanfiction.net/';
-        this.version = '1.1.1';
+        this.site = 'https://m.fanfiction.net/';
+        this.version = '1.2.0';
+        this.lastPage = { list: '', first: '' };
+        this.summaries = {};
         this.recentPages = [];
         this.resolveUrl = function (path, isNovel) {
             return "".concat(_this.site).concat(path).concat(isNovel ? '/1/' : '/');
@@ -241,29 +247,42 @@ var FanFictionNetPlugin = /** @class */ (function () {
         var _a;
         return (_a = link === null || link === void 0 ? void 0 : link.match(/(?:^|\/)s\/(\d+)(?:[/?#]|$)/)) === null || _a === void 0 ? void 0 : _a[1];
     };
-    FanFictionNetPlugin.prototype.absolute = function (src) {
-        return src ? new URL(src, this.site).toString() : undefined;
-    };
-    FanFictionNetPlugin.prototype.stories = function ($, rows) {
+    FanFictionNetPlugin.prototype.stories = function ($) {
         var _this = this;
-        if (rows === void 0) { rows = '.z-list'; }
         var novels = [];
         var seen = new Set();
-        $(rows).each(function (_, item) {
-            var link = $(item).find('a.stitle').first();
+        $(PAGE_READY)
+            .find('a[href*="/s/"]')
+            .each(function (_, el) {
+            var link = $(el);
             var id = _this.storyId(link.attr('href'));
             var name = link.text().trim();
-            if (!id || !name || seen.has(id))
+            // A second link, "»", goes to the story's last chapter.
+            if (!id || !name || name === '»' || seen.has(id))
                 return;
             seen.add(id);
-            novels.push({
-                name: name,
-                path: "s/".concat(id),
-                // `src` is a placeholder until the image is scrolled into view.
-                cover: _this.absolute($(item).find('img.cimage').first().attr('data-original')),
-            });
+            novels.push({ name: name, path: "s/".concat(id) });
+            var row = link.closest('.bs').clone();
+            row.find('a, img, .gray').remove();
+            var summary = row
+                .text()
+                .replace(/\s+/g, ' ')
+                .replace(/^\s*by\s/, '')
+                .trim();
+            if (summary)
+                _this.summaries[id] = summary;
         });
         return novels;
+    };
+    /** Ends a list when the site answers a page past the last one with that one. */
+    FanFictionNetPlugin.prototype.nextStories = function ($, list, pageNo) {
+        var novels = this.stories($);
+        var first = novels.length ? novels[0].path : '';
+        var repeated = pageNo > 1 &&
+            this.lastPage.list === list &&
+            this.lastPage.first === first;
+        this.lastPage = { list: list, first: first };
+        return repeated ? [] : novels;
     };
     /** Accepts `book/Harry-Potter` or the whole address of a fandom's page. */
     FanFictionNetPlugin.prototype.fandomPath = function (input) {
@@ -281,7 +300,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
     };
     FanFictionNetPlugin.prototype.popularNovels = function (pageNo_1, _a) {
         return __awaiter(this, arguments, void 0, function (pageNo, _b) {
-            var title, author, fandom, _c, params, _d;
+            var title, author, fandom, _c, params, list, _d;
             var _e, _f, _g, _h, _j, _k, _l, _m, _o;
             var showLatestNovels = _b.showLatestNovels, filters = _b.filters;
             return __generator(this, function (_p) {
@@ -309,10 +328,11 @@ var FanFictionNetPlugin = /** @class */ (function () {
                             params.set('lan', filters.language.value);
                         if ((_o = filters === null || filters === void 0 ? void 0 : filters.status) === null || _o === void 0 ? void 0 : _o.value)
                             params.set('s', filters.status.value);
-                        params.set('p', String(pageNo));
-                        _d = this.stories;
-                        return [4 /*yield*/, this.page("".concat(this.site).concat(fandom, "/?").concat(params.toString()))];
-                    case 3: return [2 /*return*/, _d.apply(this, [_p.sent()])];
+                        list = "".concat(fandom, "/?").concat(params.toString());
+                        _d = this.nextStories;
+                        return [4 /*yield*/, this.page("".concat(this.site).concat(list, "&p=").concat(pageNo))];
+                    case 3: return [2 /*return*/, _d.apply(this, [_p.sent(), list,
+                            pageNo])];
                 }
             });
         });
@@ -332,9 +352,9 @@ var FanFictionNetPlugin = /** @class */ (function () {
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
-                        _a = this.stories;
+                        _a = this.nextStories;
                         return [4 /*yield*/, this.search('story', title, pageNo)];
-                    case 1: return [2 /*return*/, _a.apply(this, [_b.sent()])];
+                    case 1: return [2 /*return*/, _a.apply(this, [_b.sent(), "title ".concat(title), pageNo])];
                 }
             });
         });
@@ -384,9 +404,9 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         if (!id)
                             return [2 /*return*/, []];
                         _a = this.stories;
-                        return [4 /*yield*/, this.page("".concat(this.site, "u/").concat(id, "/"))];
+                        return [4 /*yield*/, this.page("".concat(this.site, "u/").concat(id, "/?a=s"))];
                     case 3:
-                        novels = _a.apply(this, [_c.sent(), '.z-list.mystories']);
+                        novels = _a.apply(this, [_c.sent()]);
                         wanted = title.toLowerCase();
                         return [2 /*return*/, novels.filter(function (novel) { return novel.name.toLowerCase().indexOf(wanted) !== -1; })];
                 }
@@ -413,7 +433,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         return [4 /*yield*/, this.parseNovel(path)];
                     case 1:
                         novel = _b.sent();
-                        return [2 /*return*/, [{ name: novel.name, path: path, cover: novel.cover }]];
+                        return [2 /*return*/, [{ name: novel.name, path: path }]];
                     case 2:
                         author = (_a = term.match(/^(?:author|by):\s*(.+)$/i)) === null || _a === void 0 ? void 0 : _a[1];
                         if (author || /fanfiction\.net\/u\/\d+/i.test(term)) {
@@ -434,7 +454,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         return [4 /*yield*/, this.page(url)];
                     case 1:
                         $ = _a.sent();
-                        if (!$('#storytext').length) {
+                        if (!$('#storycontent').length) {
                             missing = /story not found|unable to locate story|chapter not found/i.test($(PAGE_READY).text());
                             throw (0, pluginError_1.createPluginError)(missing ? notFound : pluginError_1.PluginError.InvalidResponse, missing ? { status: 404, url: url } : { url: url });
                         }
@@ -445,9 +465,10 @@ var FanFictionNetPlugin = /** @class */ (function () {
     };
     FanFictionNetPlugin.prototype.parseNovel = function (novelPath) {
         return __awaiter(this, void 0, void 0, function () {
-            var id, $, profile, details, parts, isGenres, genres, fandom, novel, options, chapters, times, iso;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
+            var id, $, content, heading, details, genres, isGenres, fandoms, complete, novel, count, firstTitle, chapters, number, times, iso;
+            var _a, _b;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         id = this.storyId(novelPath);
                         if (!id) {
@@ -455,58 +476,56 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         }
                         return [4 /*yield*/, this.storyPage(id, '1', pluginError_1.PluginError.NovelNotFound)];
                     case 1:
-                        $ = _a.sent();
-                        profile = $('#profile_top');
-                        details = profile.find('span.xgray').first();
-                        parts = details
-                            .text()
-                            .split(/\s+-\s+/)
-                            .map(function (part) { return part.trim(); });
-                        isGenres = function (part) {
-                            return part
-                                .replace('Hurt/Comfort', 'Hurt-Comfort')
-                                .split('/')
-                                .every(function (genre) {
-                                return GENRES.indexOf(genre.replace('Hurt-Comfort', 'Hurt/Comfort')) !==
-                                    -1;
-                            });
-                        };
-                        genres = parts[2] && isGenres(parts[2]) ? parts[2] : '';
-                        fandom = $('#pre_story_links a').last().text().trim();
+                        $ = _c.sent();
+                        content = $(PAGE_READY).first();
+                        heading = content.find('div[align="center"]').first();
+                        details = content.text().replace(/\s+/g, ' ');
+                        genres = (((_a = details.match(/Rated: [^,]+, [^,]+, ([^,]+),/)) === null || _a === void 0 ? void 0 : _a[1]) || '')
+                            .split(' & ')
+                            .map(function (genre) { return genre.trim(); });
+                        isGenres = genres.every(function (genre) { return GENRES.indexOf(genre) !== -1; });
+                        fandoms = content
+                            .find('a')
+                            .filter(function (_, el) {
+                            var href = ($(el).attr('href') || '')
+                                .replace(/^https?:\/\/[^/]+/, '')
+                                .replace(/^\/+|\/+$/g, '');
+                            return FANDOM_SECTIONS.test(href) || /crossovers?\//i.test(href);
+                        })
+                            .map(function (_, el) { return $(el).text().trim(); })
+                            .toArray();
+                        complete = /Status: Complete|, complete\b/i.test(details) ||
+                            content.find('img[src*="script-attribute-c"]').length > 0;
                         novel = {
                             path: "s/".concat(id),
-                            name: profile.find('b.xcontrast_txt').first().text().trim() || 'Untitled',
-                            author: profile.find('a[href*="/u/"]').first().text().trim(),
-                            cover: this.absolute(profile.find('img.cimage').first().attr('data-original') ||
-                                $('img.lazy.cimage').first().attr('data-original')),
-                            summary: profile.find('div.xcontrast_txt').first().text().trim(),
-                            status: parts.some(function (part) { return /^Status:\s*Complete/i.test(part); })
-                                ? novelStatus_1.NovelStatus.Completed
-                                : novelStatus_1.NovelStatus.Ongoing,
-                            genres: __spreadArray([
-                                fandom
-                            ], genres
-                                .replace('Hurt/Comfort', 'Hurt-Comfort')
-                                .split('/')
-                                .map(function (genre) { return genre.replace('Hurt-Comfort', 'Hurt/Comfort'); }), true).filter(Boolean)
+                            name: heading.find('b').first().text().trim() || 'Untitled',
+                            author: heading.find('a[href*="/u/"]').first().text().trim(),
+                            summary: this.summaries[id],
+                            status: complete ? novelStatus_1.NovelStatus.Completed : novelStatus_1.NovelStatus.Ongoing,
+                            genres: __spreadArray(__spreadArray([], fandoms, true), (isGenres ? genres : []), true).filter(Boolean)
                                 .join(', '),
                         };
-                        options = $('select[name="chapter"]').first().find('option');
+                        count = 1;
+                        $('a[href*="/s/"]').each(function (_, el) {
+                            var link = ($(el).attr('href') || '').match(/\/s\/(\d+)\/(\d+)/);
+                            if (link && link[1] === id)
+                                count = Math.max(count, Number(link[2]));
+                        });
+                        $('select[name="jump"] option').each(function (_, el) {
+                            count = Math.max(count, Number($(el).attr('value')) || 0);
+                        });
+                        firstTitle = (_b = details.match(/ Chapter 1: (.+?)\s*$/)) === null || _b === void 0 ? void 0 : _b[1];
                         chapters = [];
-                        options.each(function (_, option) {
-                            var number = parseInt($(option).attr('value') || '', 10);
-                            if (isNaN(number))
-                                return;
+                        for (number = 1; number <= count; number++) {
                             chapters.push({
-                                name: $(option).text().trim() || "Chapter ".concat(number),
+                                name: number === 1 && firstTitle
+                                    ? "Chapter 1: ".concat(firstTitle)
+                                    : "Chapter ".concat(number),
                                 path: "s/".concat(id, "/").concat(number),
                                 chapterNumber: number,
                             });
-                        });
-                        if (!chapters.length) {
-                            chapters.push({ name: novel.name, path: "s/".concat(id, "/1"), chapterNumber: 1 });
                         }
-                        times = details
+                        times = content
                             .find('span[data-xutime]')
                             .map(function (_, el) { return parseInt($(el).attr('data-xutime') || '', 10); })
                             .toArray()
@@ -514,7 +533,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         if (times.length) {
                             iso = function (time) { return new Date(time * 1000).toISOString(); };
                             chapters[0].releaseTime = iso(Math.min.apply(Math, times));
-                            chapters[chapters.length - 1].releaseTime = iso(Math.max.apply(Math, times));
+                            chapters[count - 1].releaseTime = iso(Math.max.apply(Math, times));
                         }
                         novel.chapters = chapters;
                         return [2 /*return*/, novel];
@@ -539,7 +558,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         return [4 /*yield*/, this.storyPage(id, number, pluginError_1.PluginError.ChapterNotFound)];
                     case 1:
                         $ = _b.sent();
-                        text = $('#storytext').first();
+                        text = $('#storycontent').first();
                         text
                             .find('script, style, ins, iframe, .google-auto-placed, .adsbygoogle')
                             .remove();
