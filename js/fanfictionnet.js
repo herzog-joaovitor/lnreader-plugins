@@ -217,15 +217,15 @@ var SECTIONS = {
 };
 /** The site's biggest fandoms, as in their addresses, to suggest at once. */
 var FANDOMS = {
-    book: 'Harry-Potter Twilight Percy-Jackson-and-the-Olympians Lord-of-the-Rings Hunger-Games Warriors Shadowhunter-Chronicles Maximum-Ride Hobbit Chronicles-of-Narnia Phantom-of-the-Opera A-Song-of-Ice-and-Fire Gossip-Girl Outsiders Vampire-Academy Divergent-Trilogy Song-of-the-Lioness Inheritance-Cycle Silmarillion Pride-and-Prejudice Janet-Evanovich Artemis-Fowl Fairy-Tales Animorphs Les-Miserables Gallagher-Girls Sherlock-Holmes Alex-Rider Bible Fifty-Shades-Trilogy Sookie-Stackhouse-Southern-Vampire-Mysteries Clique Vampires Peter-Pan Maze-Runner-Trilogy 39-Clues Redwall Skulduggery-Pleasant-series Ranger-s-Apprentice Discworld',
-    anime: 'Naruto Inuyasha Hetalia Bleach Fairy-Tail Yu-Gi-Oh Dragon-Ball-Z Fullmetal-Alchemist Digimon Sailor-Moon One-Piece Gundam-Wing-AC RWBY Death-Note Katekyo-Hitman-Reborn My-Hero-Academia Attack-on-Titan Card-Captor-Sakura Yu-Yu-Hakusho Kuroko-s-Basketball Prince-of-Tennis Ouran-High-School-Host-Club Black-Butler Beyblade Soul-Eater D-Gray-Man Saint-Seiya Fruits-Basket Ranma Rurouni-Kenshin Detective-Conan-Case-Closed Gakuen-Alice Vampire-Knight Haikyu Shugo-Chara Shaman-King Evangelion Fate-stay-night Code-Geass Durarara Gundam-Seed Hellsing Yu-Gi-Oh-GX Gravitation Hunter-X-Hunter Free-Iwatobi-Swim-Club Tsubasa-Chronicle Saiyuki Inazuma-Eleven-%E3%82%A4%E3%83%8A%E3%82%BA%E3%83%9E%E3%82%A4%E3%83%AC%E3%83%96%E3%83%B3 Weiss-Kreuz High-School-DxD Love-Live-series Tokyo-Mew-Mew Yuri-on-Ice Gintama Slayers Candy-Candy Kyo-kara-Maoh Mysterious-Play Sword-Art-Online Mai-HiME D-N-Angel Yu-Gi-Oh-5D-s Pandora-Hearts Ghost-Hunt Skip-Beat Escaflowne Assassination-Classroom Eyeshield-21 Blue-Exorcist',
-    movie: 'Star-Wars Avengers Pirates-of-the-Caribbean How-to-Train-Your-Dragon X-Men-The-Movie High-School-Musical Rise-of-the-Guardians Star-Trek-2009 Frozen Thor Labyrinth Captain-America Pitch-Perfect Transformers Newsies Batman-Begins-Dark-Knight Camp-Rock Zootopia Kung-Fu-Panda Lion-King Tangled Descendants-2015 Inception Aliens-Predator Big-Hero-6 Matrix Fast-and-the-Furious Titanic Sweeney-Todd Godzilla Jurassic-Park Alice-in-Wonderland-2010 Wreck-It-Ralph James-Bond Alpha-and-Omega Covenant Beauty-and-the-Beast Sky-High Cars King-Arthur',
-    tv: 'Supernatural Glee Doctor-Who Sherlock Once-Upon-a-Time Buffy-The-Vampire-Slayer NCIS Vampire-Diaries Criminal-Minds Stargate-SG-1 CSI Merlin Teen-Wolf Castle Power-Rangers House-M-D Bones Grey-s-Anatomy Walking-Dead Law-and-Order-SVU Stargate-Atlantis Gilmore-Girls Torchwood Degrassi Victorious Smallville Big-Time-Rush One-Tree-Hill Charmed iCarly X-Files Game-of-Thrones Hannah-Montana Pretty-Little-Liars StarTrek-Voyager CSI-New-York 100 Lost Downton-Abbey Mentalist',
-    game: 'Pok%C3%A9mon Kingdom-Hearts Sonic-the-Hedgehog Final-Fantasy-VII Legend-of-Zelda Dragon-Age Mass-Effect Fire-Emblem Resident-Evil Super-Smash-Brothers Final-Fantasy-VIII Elder-Scrolls-series Mario Undertale Persona-Series Halo Harvest-Moon Ace-Attorney-series Fallout Five-Nights-at-Freddy-s Assassin-s-Creed Warcraft Minecraft League-of-Legends Mega-Man Warhammer Star-Wars Devil-May-Cry Tales-of-Symphonia Final-Fantasy-X Danganronpa Overwatch Tekken Genshin-Impact Star-Fox Final-Fantasy-XIII Final-Fantasy-I-VI Team-Fortress-2 Final-Fantasy-X-2 Spyro-the-Dragon',
-    cartoon: 'Avatar-Last-Airbender Teen-Titans My-Little-Pony Transformers-Beast-Wars Miraculous-Tales-of-Ladybug-Cat-Noir Danny-Phantom South-Park Young-Justice Ninja-Turtles Total-Drama-series X-Men-Evolution Legend-of-Korra Gravity-Falls Invader-Zim Kim-Possible Loud-House Adventure-Time Steven-Universe Powerpuff-Girls Ben-10 Code-Lyoko Phineas-and-Ferb Hey-Arnold Voltron-Legendary-Defender Ninjago Winx-Club Star-Wars-The-Clone-Wars Teenage-Mutant-Ninja-Turtles Codename-Kids-Next-Door Ed-Edd-n-Eddy Xiaolin-Showdown Alvin-and-the-Chipmunks Disney Star-Vs-The-Forces-of-Evil Scooby-Doo SpongeBob-SquarePants Penguins-of-Madagascar Star-Wars-Rebels Fairly-OddParents Oggy-and-the-Cockroaches',
-    comic: 'Batman Homestuck X-Men Spider-Man Justice-League Marvel DC-Superheroes Iron-Man Avengers Teen-Titans Jhonen-Vasquez Superman Hellboy Peanuts Umbrella-Academy Nightwing Watchmen Calvin-Hobbes V-for-Vendetta Sandman Young-Justice Deadpool Young-Avengers Supergirl Adventures-of-Tintin Garfield Hanna-is-not-a-Boy-s-Name Legion-of-Super-Heroes Flash ElfQuest Teenage-Mutant-Ninja-Turtles Kick-Ass DC-Elseworlds Thor Captain-America Losers Green-Lantern Ultimate-Marvel Scott-Pilgrim Johnny-the-Homicidal-Maniac',
-    play: 'Screenplays RENT Wicked Les-Mis%C3%A9rables Cats Shakespeare Hamilton Newsies Starship Spring-Awakening 13 Dr-Horrible-s-Sing-Along-Blog We-Will-Rock-You Next-to-Normal Love-Never-Dies',
-    misc: 'Wrestling Misc-Books X-overs Vocaloid Misc-Plays-Musicals Web-Shows Misc-Tv-Shows Misc-Movies Anime-X-overs Misc-Anime-Manga Misc-Games Mythology Parodies-and-Spoofs Book-X-overs Buffy-X-overs',
+    book: 'Harry-Potter Twilight Percy-Jackson-and-the-Olympians Lord-of-the-Rings Hunger-Games Warriors Shadowhunter-Chronicles Maximum-Ride Hobbit Chronicles-of-Narnia Phantom-of-the-Opera A-Song-of-Ice-and-Fire Gossip-Girl Outsiders Vampire-Academy Divergent-Trilogy Song-of-the-Lioness Inheritance-Cycle Silmarillion Pride-and-Prejudice Janet-Evanovich Artemis-Fowl Fairy-Tales Animorphs Les-Miserables Gallagher-Girls Sherlock-Holmes Alex-Rider Bible Fifty-Shades-Trilogy Sookie-Stackhouse-Southern-Vampire-Mysteries Clique Vampires Peter-Pan Maze-Runner-Trilogy 39-Clues Redwall Skulduggery-Pleasant-series Ranger-s-Apprentice Discworld Wings-of-Fire Hardy-Boys-Nancy-Drew A-Series-of-Unfortunate-Events Good-Omens Worm Sisters-Grimm Vampire-Diaries Darren-Shan-Saga-Cirque-du-Freak Alice-in-Wonderland Devil-Wears-Prada Mediator Night-World-series Lord-of-the-Flies House-of-Night Darkest-Powers Morganville-Vampires Forgotten-Realms Protector-of-the-Small-Quartet His-Dark-Materials Wheel-of-Time Host Selection-Trilogy Charlie-and-the-Chocolate-Factory Anne-of-Green-Gables-series A-Court-of-Thorns-and-Roses Dresden-Files Gone-with-the-Wind Gone Valdemar-universe Holes Keeper-of-the-Lost-Cities Kane-Chronicles Secret-Circle-series Lunar-Chronicles Princess-Diaries Dragonlance Inkheart-Trilogy 100-Wolf Baby-Sitters-Club Underland-Chronicles Throne-of-Glass-series Fault-in-Our-Stars Dragonriders-of-Pern-series Carmilla Carry-On Coraline Hitchhiker-s-Guide-to-the-Galaxy Gemma-Doyle-Trilogy Lorien-Legacies To-Kill-a-Mockingbird Kingdom-Keepers Phantom-Stallion Goosebumps Charlie-Bone Bartimaeus-Trilogy Bloodlines-series Dr-Seuss-series Bridge-to-Terabithia Immortals 1984 Young-Wizards Giver Hush-Hush Old-Kingdom-Abhorsen-series Charles-Dickens Daughters-of-the-Moon Fablehaven 1-800-Where-R-You New-Jedi-Order Ella-Enchanted Little-Women In-The-Forests-of-the-Night Dark-Tower-series 13-to-Life Deltora-Quest-series Jedi-Apprentice Cherub Leviathan-series Black-Jewels-Trilogy 1632-series 310-series Dalemark-Quartet Dark-Hunter-series Circle-Universe Black-Magician-Trilogy Jane-Eyre Grisha-Trilogy Chronicles-of-Vladimir-Tod Book-Thief Hollows-series Six-of-Crows Vampire-Kisses Private Fangirl Cthulhu-Mythos North-and-South Emma Great-Gatsby Miss-Peregrine-s-Home-for-Peculiar-Children Watership-Down Raven-Cycle Pendragon Sweep 13-1-2 Dollanganger-Saga Robin-Hood Sammy-Keyes Frankenstein Hunchback-of-Notre-Dame Iron-Fey-Series Scarlet-Pimpernel Robert-Langdon-series David-Eddings Uglies Dune Sleepy-Hollow Romeo-and-Juliet Bridget-Jones-Diary d-Artagnan-Romances Trixie-Belden H-I-V-E Blood-And-Chocolate Confessions-of-Georgia-Nicolson Edgar-Allan-Poe Witcher-Wied%C5%BAmin-Andrzej-Sapkowski Thief-Lord Tuck-Everlasting Sisterhood-of-the-Traveling-Pants Fallen-Lauren-Kate Lockwood-Co Mercy-Thompson-series Dark-is-Rising-Sequence Cal-Leandros Finding-Sky Guardians-of-Ga-Hoole Wicked-series American-Girl Secret-Garden Blue-Bloods Everworld Magnus-Chase-and-the-Gods-of-Asgard Beka-Cooper-series Dracula Carpathian-Series Sense-and-Sensibility Diary-of-a-Wimpy-Kid It Guardians-of-Time School-for-Good-and-Evil Red-Queen A-Coming-Evil Left-Behind Orson-Scott-Card Perks-of-Being-a-Wallflower Wicked-Lovely Persuasion Dark-Artifices Pretty-Little-Liars-series Graceling-Realm-series Septimus-Heap',
+    anime: 'Naruto Inuyasha Hetalia Bleach Fairy-Tail Yu-Gi-Oh Dragon-Ball-Z Fullmetal-Alchemist Digimon Sailor-Moon One-Piece Gundam-Wing-AC RWBY Death-Note Katekyo-Hitman-Reborn My-Hero-Academia Attack-on-Titan Card-Captor-Sakura Yu-Yu-Hakusho Kuroko-s-Basketball Prince-of-Tennis Ouran-High-School-Host-Club Black-Butler Beyblade Soul-Eater D-Gray-Man Saint-Seiya Fruits-Basket Ranma Rurouni-Kenshin Detective-Conan-Case-Closed Gakuen-Alice Vampire-Knight Haikyu Shugo-Chara Shaman-King Evangelion Fate-stay-night Code-Geass Durarara Gundam-Seed Hellsing Yu-Gi-Oh-GX Gravitation Hunter-X-Hunter Free-Iwatobi-Swim-Club Tsubasa-Chronicle Saiyuki Inazuma-Eleven-%E3%82%A4%E3%83%8A%E3%82%BA%E3%83%9E%E3%82%A4%E3%83%AC%E3%83%96%E3%83%B3 Weiss-Kreuz High-School-DxD Love-Live-series Tokyo-Mew-Mew Yuri-on-Ice Gintama Slayers Candy-Candy Kyo-kara-Maoh Mysterious-Play Sword-Art-Online Mai-HiME D-N-Angel Yu-Gi-Oh-5D-s Pandora-Hearts Ghost-Hunt Skip-Beat Escaflowne Assassination-Classroom Eyeshield-21 Blue-Exorcist Junj%C5%8D-Romantica Slam-Dunk Trigun Cowboy-Bebop Yami-no-Matsuei Tokyo-Ghoul Metal-Fight-Beyblade Tenchi-Muyo Puella-Magi-Madoka-Magica Bakugan-Battle-Brawlers JoJo-s-Bizarre-Adventure Demon-Slayer-Kimetsu-no-Yaiba Magical-Girl-Lyrical-Nanoha Magi Loveless Spirited-Away Ronin-Warriors Yu-Gi-Oh-ZEXAL Demashitaa-Powerpuff-Girls-Z K X-1999 Maid-Sama xxxHOLiC Bungou-Stray-Dogs Kagerou-Days FAKE Re-Zero Love-Hina Anima Jujutsu-Kaisen Negima-Magister-Negi-Magi Wolf-s-Rain Haruhi-Suzumiya-series Get-Backers Zoids K-ON Rosario-Vampire Magic-Knight-Rayearth Hikaru-no-Go Yu-Gi-Oh-Arc-V hack-SIGN A-Certain-Magical-Index Uta-no-Prince-sama Sekaiichi-Hatsukoi My-Teen-Romantic-Comedy-SNAFU Dragon-Ball-Super La-Corda-D-Oro Seraph-of-the-End Is-It-Wrong-to-Try-to-Pick-Up-Girls-in-a-Dungeon Utena Yona-of-the-Dawn Overlord-%E3%82%AA%E3%83%BC%E3%83%90%E3%83%BC%E3%83%AD%E3%83%BC%E3%83%89 Princess-Tutu One-Punch-Man Seven-Deadly-Sins-%E4%B8%83%E3%81%A4%E3%81%AE%E5%A4%A7%E7%BD%AA Cardfight-Vanguard Blood Dr-Stone Diabolik-Lovers Familiar-of-Zero Ace-of-Diamond 07-Ghost No-6 Finder-Series Mr-Osomatsu Hakuouki Snow-White-with-the-Red-Hair Food-Wars-Shokugeki-no-Souma Pretty-Cure Noragami Samurai-Champloo Lucky-Star Hamtaro Azumanga-Daioh Samurai-Deeper-Kyo Chrono-Crusade Captain-Tsubasa Tiger-Bunny Sengoku-Basara Highschool-of-the-Dead Black-Clover Little-Witch-Academia Akame-ga-Kiru Trinity-Blood Black-Cat Hana-Yori-Dango Howl-s-Moving-Castle Sgt-Frog Flame-of-Recca Witch-Hunter-Robin Angel-Sanctuary Gundam-00 009-1 Robotech-Macross Outlaw-Star Dragon-Ball Zatch-Bell Kill-la-Kill Angel-Beats Black-Lagoon Elfen-Lied Kamichama-Karin Psycho-Pass Count-Cain-God-Child Girls-und-Panzer Pet-Shop-of-Horrors Strawberry-Panic Gundam-UC Maria-sama-ga-Miteru Claymore Dragon-Ball-GT Full-Metal-Panic Darker-than-Black Nura-Rise-of-the-Yokai-Clan Cyborg-009 Oh-My-Goddess G-Gundam Air-Gear Natsume-s-Book-of-Friends Rising-of-the-Shield-Hero Danganronpa-The-Animation Infinite-Stratos KonoSuba-God-s-Blessing-on-This-Wonderful-World Rose-of-Versailles Matantei-Loki-Ragnarok S-A Date-A-Live Yuruyuri Dragon-Knights Clannad',
+    movie: 'Star-Wars Avengers Pirates-of-the-Caribbean How-to-Train-Your-Dragon X-Men-The-Movie High-School-Musical Rise-of-the-Guardians Star-Trek-2009 Frozen Thor Labyrinth Captain-America Pitch-Perfect Transformers Newsies Batman-Begins-Dark-Knight Camp-Rock Zootopia Kung-Fu-Panda Lion-King Tangled Descendants-2015 Inception Aliens-Predator Big-Hero-6 Matrix Fast-and-the-Furious Titanic Sweeney-Todd Godzilla Jurassic-Park Alice-in-Wonderland-2010 Wreck-It-Ralph James-Bond Alpha-and-Omega Covenant Beauty-and-the-Beast Sky-High Cars King-Arthur Sherlock-Holmes Guardians-of-the-Galaxy Rio Nightmare-Before-Christmas Phantom-of-the-Opera Mummy Toy-Story Pitch-Black-Chronicles-of-Riddick Moulin-Rouge Fantastic-Beasts-and-Where-to-Find-Them Lost-Boys Avatar Silence-of-the-Lambs-Hannibal-Red-Dragon-Hannibal-Rising Van-Helsing Mighty-Ducks Incredibles Alexander Just-My-Luck Aladdin Sound-of-Music Treasure-Planet Megamind Little-Mermaid Four-Brothers Underworld Peter-Pan Boondock-Saints Ice-Age Superman A-Nightmare-on-Elm-Street Shrek Rocky-Horror Back-to-the-Future Saw Princess-Diaries Repo-The-Genetic-Opera Tron Land-Before-Time K-Pop-Demon-Hunters Brokeback-Mountain Troy-2004 Breakfast-Club Suicide-Squad Halloween Pacific-Rim National-Treasure Mulan IT Stand-By-Me Tinkerbell Encanto Trolls Terminator Resident-Evil-series Despicable-Me School-of-Rock Balto 9 Across-the-Universe-2007 Monsters-Inc Maleficent Indiana-Jones LXG Fantastic-4 Night-at-the-Museum Scream Zombies Brave-2012 Red-Eye Kingsman-The-Secret-Service Great-Mouse-Detective A-Cinderella-Story Ghostbusters Mission-Impossible Dead-Poets-Society Addams-Family Cinderella Friday-the-13th Hotel-Transylvania Batman-1989 Corpse-Bride Hunchback-of-Notre-Dame Lemonade-Mouth Inside-Out Blade Dawn-of-the-Dead 13-Tzameti Meet-the-Robinsons Coco Child-s-Play x-men Battle-Royale Princess-and-the-Frog Hairspray Constantine Sing-2016 Final-Destination Pearl-Harbor Finding-Nemo Barbie A-Team Once-Upon-a-Time-in-Mexico Edward-Scissorhands Alice-in-Wonderland Dracula Bolt Bourne-series WALL-E A-Walk-to-Remember Patriot Wizard-of-Oz A-Bugs-Life Mary-Poppins Ocean-s-11 Man-From-U-N-C-L-E Pocahontas Now-You-See-Me Anastasia 101-102-Dalmatians Madagascar Step-Up Inglourious-Basterds Planet-of-the-Apes Ring-1998 Mad-Max 13-Ghosts Hercules Moana Monsters-vs-Aliens Crow Master-and-Commander Jungle-Book Secret-Window Snow-White-and-the-Seven-Dwarfs Grease Road-to-Eldorado Black-Panther Prince-of-Persia Fight-Club Sleeping-Beauty Zombieland King-Kong Men-In-Black Moon-Child Cruel-Intentions Hellraiser Lego-Movie St-Trinian-s Snow-White-and-the-Huntsman Spider-Man-Into-the-Spider-Verse Sorcerer-s-Apprentice-2010 Horton-Hears-a-Who Bollywood 10-Things-I-Hate-About-You Velvet-Goldmine Over-the-Hedge Doctor-Strange Epic Book-of-Life Venom',
+    tv: 'Supernatural Glee Doctor-Who Sherlock Once-Upon-a-Time Buffy-The-Vampire-Slayer NCIS Vampire-Diaries Criminal-Minds Stargate-SG-1 CSI Merlin Teen-Wolf Castle Power-Rangers House-M-D Bones Grey-s-Anatomy Walking-Dead Law-and-Order-SVU Stargate-Atlantis Gilmore-Girls Torchwood Degrassi Victorious Smallville Big-Time-Rush One-Tree-Hill Charmed iCarly X-Files Game-of-Thrones Hannah-Montana Pretty-Little-Liars StarTrek-Voyager CSI-New-York 100 Lost Downton-Abbey Mentalist Angel-1999 Hawaii-Five-0 Arrow General-Hospital Rizzoli-Isles Austin-Ally Agents-of-S-H-I-E-L-D StarTrek-The-Original-Series Sonny-with-a-Chance Firefly Flash Big-Bang-Theory NCIS-Los-Angeles Dark-Angel CSI-Miami Heroes O-C Thunderbirds House-of-Anubis Supergirl Friends West-Wing Battlestar-Galactica-2003 C-I-D ER Chuck JAG StarTrek-The-Next-Generation Suits Life-With-Derek Alias Girl-Meets-World StarTrek-Enterprise True-Blood Veronica-Mars Psych Stranger-Things-2016 EXO-Next-Door White-Collar Law-and-Order-CI Wizards-of-Waverly-Place Leverage Numb3rs Sons-of-Anarchy Roswell Primeval Chicago-PD Rookie-Blue Man-From-UNCLE Kamen-Rider-Series Casualty Xena-Warrior-Princess Person-of-Interest Sanctuary Fringe Robin-Hood-BBC Skins Suite-Life-series Kickin-It M-A-S-H Riverdale That-70s-Show Office Lucifer American-Horror-Story Shadowhunters Major-Crimes Queer-as-Folk Magnificent-Seven Hogan-s-Heroes Originals Highlander-1992 Lizzie-McGuire South-of-Nowhere Hannibal Musketeers 24 Scarecrow-and-Mrs-King Warehouse-13 Lost-Girl Hollyoaks StarTrek-Deep-Space-Nine StarTrek-Other Starsky-and-Hutch Holby-City Scandal Prison-Break Farscape Super-Sentai-series Lab-Rats-2012 Days-of-Our-Lives Orange-Is-the-New-Black MI-5-Spooks Chicago-Fire Frasier Zoey-101 Blacklist Bonanza Instant-Star How-I-Met-Your-Mother Lie-to-Me Andromeda Scorpion Pretender Fosters MacGyver Blue-Bloods Emergency A-Team Tin-Man EastEnders Legends-of-Tomorrow Flashpoint Community Babylon-5 Sentinel Good-Omens Orphan-Black Coronation-Street Third-Watch Terminator-Sarah-Connor-Chronicles Gotham 7th-Heaven Bill Ashes-to-Ashes Without-a-Trace Scrubs Good-Wife Gunsmoke Grimm Shake-It-Up Mutant-X Dawson-s-Creek Waterloo-Road H2O-Just-Add-Water When-Calls-the-Heart Law-and-Order Alias-Smith-Jones Being-Human Covert-Affairs Tudors Burn-Notice Ugly-Betty One-Life-To-Live Legend-of-the-Seeker Revolution Moonlight Call-the-Midwife Madam-Secretary My-Babysitter-s-a-Vampire Home-and-Away Reign Passions New-Girl Nanny Boys-Before-Flowers SeaQuest Zorro Crossing-Jordan Daredevil',
+    game: 'Pok%C3%A9mon Kingdom-Hearts Sonic-the-Hedgehog Final-Fantasy-VII Legend-of-Zelda Dragon-Age Mass-Effect Fire-Emblem Resident-Evil Super-Smash-Brothers Final-Fantasy-VIII Elder-Scrolls-series Mario Undertale Persona-Series Halo Harvest-Moon Ace-Attorney-series Fallout Five-Nights-at-Freddy-s Assassin-s-Creed Warcraft Minecraft League-of-Legends Mega-Man Warhammer Star-Wars Devil-May-Cry Tales-of-Symphonia Final-Fantasy-X Danganronpa Overwatch Tekken Genshin-Impact Star-Fox Final-Fantasy-XIII Final-Fantasy-I-VI Team-Fortress-2 Final-Fantasy-X-2 Spyro-the-Dragon Left-4-Dead Touhou-Project Final-Fantasy-IX Mortal-Kombat Silent-Hill Portal Dungeons-and-Dragons Golden-Sun Life-is-Strange Call-of-Duty Jak-and-Daxter Kirby Final-Fantasy-XII Metal-Gear Dynasty-Warriors Elsword Professor-Layton Final-Fantasy-XV My-Candy-Love King-of-Fighters StarCraft Grand-Theft-Auto Destiny World-Ends-With-You Tales-of-the-Abyss BioShock Tomb-Raider Suikoden Walking-Dead Megami-Tensei Sly-Cooper Hyperdimension-Neptunia Soul-Calibur Joker-Clover-Heart-no-Kuni-no-Alice Star-Ocean Animal-Crossing Mystic-Messenger Last-of-Us Higurashi-Umineko-series Inazuma-Eleven Castlevania Neopets Street-Fighter Fable Earthbound Metroid Splatoon Borderlands Tales-of-Vesperia Bionicle Ratchet-and-Clank Detroit-Become-Human Half-Life Azur-Lane Ragnarok-Online Baldur-s-Gate Maple-Story Dark-Souls Dead-or-Alive Legacy-of-Kain Dissidia-Final-Fantasy World-of-Darkness-series BlazBlue Slender Ib Doki-Doki-Literature-Club Diablo Corpse-Party Bully Rune-Factory-A-Fantasy-Harvest-Moon Witcher Monster-Hunter Final-Fantasy-XIV Magic-The-Gathering Red-Dead-Redemption RuneScape Gears-of-War Kid-Icarus Chrono-Trigger Xenosaga Kantai-Collection Legend-of-Dragoon Ace-Combat Crash-Bandicoot Saints-Row Touken-Ranbu Uncharted-series Batman-Arkham-series Sims Doom Stardew-Valley Bendy-and-the-Ink-Machine Final-Fantasy-XIII-2 Disgaea Neverwinter-Nights American-McGee-s-Alice Okami Trauma-Center Grand-Chase Until-Dawn Command-Conquer Choices Fatal-Frame Banjo-Kazooie Skylanders Psychonauts X-Com Chrono-Cross Phantasy-Star Final-Fantasy-Versus-XIII Far-Cry Mechwarrior-Battletech Guilty-Gear Dance-Central Arknights Minecraft-Story-Mode Cause-of-Death Wizard101 Roblox Warframe Dishonored inFAMOUS Final-Fantasy-Tactics Legend-of-Heroes Prototype Rainbow-Six-series Guild-Wars Vampire-The-Masquerade Dragon-Quest-Series Samurai-Warriors Wild-Arms NiGHTS Nier God-of-War Deltarune Breath-of-Fire Tales-of-Xillia Amnesia-The-Dark-Descent Xenoblade-Chronicles Cyberpunk-2077 Yandere-Simulator Dead-Space Final-Fantasy-XI Fate-Grand-Order Mana-series Final-Fantasy-Crystal-Chronicles Fusion-Fall Pikmin Senran-Kagura Armored-Core Club-Penguin Monster-Rancher-series Honkai-Star-Rail Bloody-Roar Baten-Kaitos Poppy-Playtime Donkey-Kong-Country Sono-Hanabira-ni-Kuchizuke-wo Xenogears',
+    cartoon: 'Avatar-Last-Airbender Teen-Titans My-Little-Pony Transformers-Beast-Wars Miraculous-Tales-of-Ladybug-Cat-Noir Danny-Phantom South-Park Young-Justice Ninja-Turtles Total-Drama-series X-Men-Evolution Legend-of-Korra Gravity-Falls Invader-Zim Kim-Possible Loud-House Adventure-Time Steven-Universe Powerpuff-Girls Ben-10 Code-Lyoko Phineas-and-Ferb Hey-Arnold Voltron-Legendary-Defender Ninjago Winx-Club Star-Wars-The-Clone-Wars Teenage-Mutant-Ninja-Turtles Codename-Kids-Next-Door Ed-Edd-n-Eddy Xiaolin-Showdown Alvin-and-the-Chipmunks Disney Star-Vs-The-Forces-of-Evil Scooby-Doo SpongeBob-SquarePants Penguins-of-Madagascar Star-Wars-Rebels Fairly-OddParents Oggy-and-the-Cockroaches BoBoiBoy Thomas-the-Tank-Engine Hazbin-Hotel Owl-House Gargoyles Gorillaz Happy-Tree-Friends Simpsons Super-Robot-Monkey-Team Daria Storm-Hawks Sofia-the-First Rugrats-All-Grown-Up PAW-Patrol Jimmy-Neutron Batman-the-Animated-Series W-I-T-C-H DuckTales G-I-Joe Regular-Show Amazing-World-of-Gumball Ever-After-High Family-Guy Lilo-Stitch Generator-Rex She-Ra-and-the-Princesses-of-Power Animaniacs Batman-Beyond Totally-Spies Helluva-Boss American-Dragon-Jake-Long ThunderCats Voltron Slugterra Boondocks Monster-High Arthur Looney-Tunes SWAT-Kats Class-of-the-Titans Rick-and-Morty DarkWing-Duck Grojband Static-Shock Ultimate-Spider-Man Mighty-Ducks Beetlejuice Amphibia Jackie-Chan-Adventures Metalocalypse Wild-Kratts Futurama Batman Iron-Man-Armored-Adventures Biker-Mice-From-Mars Foster-s-Home-for-Imaginary-Friends Randy-Cunningham-9th-Grade-Ninja Archer Trollhunters Recess Loonatics-Unleashed Jane-and-the-Dragon He-Man Ghost-Busters-Real-Extreme Smurfs Reboot Secret-Saturdays Dragon-Prince 6teen Star-Wars-The-Bad-Batch Grim-Adventures-of-Billy-Mandy El-Tigre Galactik-Football Samurai-Jack Pucca Littlest-Pet-Shop Tiny-Toon-Adventures Bluey WordGirl Care-Bears Elena-of-Avalor T-U-F-F-Puppy Arcane Real-Adventures-of-Jonny-Quest Courage-The-Cowardly-Dog Chaotic Buzz-Lightyear-of-Star-Command Captain-Planet Wolverine-the-X-Men Milo-Murphy-s-Law Rocket-Power OK-K-O-Let-s-Be-Heroes My-Life-as-a-Teenage-Robot Huntik-Secrets-Seekers Danger-Mouse Bob-s-Burgers Wakfu Chip-n-Dale-Rescue-Rangers Dude-That-s-My-Ghost Camp-Camp Mr-Peabody-Sherman Sonic-Boom Avengers-Earth-s-Mightiest-Heroes American-Dad Hot-Wheels-Battle-Force-5 Spectacular-Spider-Man Inspector-Gadget Wander-over-Yonder Beavis-and-Butt-Head Legion-of-Super-Heroes Veggie-Tales Magic-School-Bus Eddsworld Over-the-Garden-Wall Jem King-of-the-Hill Max-Steel Martin-Mystery Hanna-Barbera Murder-Drones Where-on-Earth-is-Carmen-Sandiego Lion-Guard Amazing-Digital-Circus Liberty-s-Kids Galaxy-Rangers X-Men TaleSpin Kick-Buttowski-Suburban-Daredevil Cyberchase Mickey-Mouse-Friends Sesame-Street Dexter-s-Laboratory Green-Lantern-The-Animated-Series Monster-Buster-Club Hilda Camp-Lazlo Dungeons-and-Dragons-1983 Jake-and-the-Never-Land-Pirates Bubble-Guppies Fillmore Johnny-Test Yin-Yang-Yo Motorcity Aqua-Teen-Hunger-Force NFL-Rush-Zone We-Bare-Bears Road-Rovers Dragon-Booster Monster-Allergy Sym-Bionic-Titan Star-Trek-Lower-Decks Space-Ghost AcceleRacers Monsuno Kid-vs-Kat Pinky-and-the-Brain Ghost-and-Molly-McGee Homestar-Runner Tom-and-Jerry Hero-108',
+    comic: 'Batman Homestuck X-Men Spider-Man Justice-League Marvel DC-Superheroes Iron-Man Avengers Teen-Titans Jhonen-Vasquez Superman Hellboy Peanuts Umbrella-Academy Nightwing Watchmen Calvin-Hobbes V-for-Vendetta Sandman Young-Justice Deadpool Young-Avengers Supergirl Adventures-of-Tintin Garfield Hanna-is-not-a-Boy-s-Name Legion-of-Super-Heroes Flash ElfQuest Teenage-Mutant-Ninja-Turtles Kick-Ass DC-Elseworlds Thor Captain-America Losers Green-Lantern Ultimate-Marvel Scott-Pilgrim Johnny-the-Homicidal-Maniac Walking-Dead Runaways Incredible-Hulk Wonder-Woman Fantastic-Four Red-Hood-and-the-Outlaws Ghost-Rider Punisher Robin Order-of-the-Stick Daredevil Stand-Still-Stay-Silent Sin-City Spawn Lackadaisy Romantically-Apocalyptic Bittersweet-Candy-Bowl Superboy VG-Cats Starfighter Two-Kinds Generation-X Grim-Tales Crow Check-Please Amulet Asterix 300 Girl-Genius Excalibur Housepets Fables Wildstorm-Heroes Amalgam-Comics Vertigo Star-Wars Birds-Of-Prey Hellblazer Aquaman A-Matter-of-Life-and-Death League-of-Extraordinary-Gentlemen X-Force Satan-and-Me 30-Days-of-Night Roman-Dirge Green-Arrow Gen13 Honeydew-Syndrome Scandinavia-and-the-World Marvel-Zombies Glass-Scientists Ava-s-Demon Zoophobia Spirou-et-Fantasio Les-tuniques-bleues I-Luv-Halloween Gunnerkrigg-Court Les-L%C3%A9gendaires Bizenghast Beano No-Rest-for-the-Wicked Captain-Marvel-Shazam Ms-Marvel Justice-Society-of-America 99 Bone Property-of-Hate Paranatural Uncle-Scrooge Lore-Olympus Doom-Patrol Spy-vs-Spy Warrior-U Teahouse Dreamer Saga Duck-Avenger Better-Days A-Contract-With-God Nimona',
+    play: 'Screenplays RENT Wicked Les-Mis%C3%A9rables Cats Shakespeare Hamilton Newsies Starship Spring-Awakening 13 Dr-Horrible-s-Sing-Along-Blog We-Will-Rock-You Next-to-Normal Love-Never-Dies Book-of-Mormon Phantom-of-the-Opera Little-Shop-of-Horrors Dear-Evan-Hansen Romeo-Juliet Be-More-Chill Producers American-Idiot Legally-Blonde Sweeney-Todd Tanz-der-Vampire Avenue-Q Bare Into-the-Woods Jesus-Christ-Superstar A-Gentleman-s-Guide-to-Love-and-Murder Chess Macbeth Mozart-l-op%C3%A9ra-rock A-Midsummer-s-Night-Dream Starlight-Express Annie Oliver Cirque-du-Soleil Heathers Scene Elisabeth Hadestown Much-Ado-About-Nothing 1776 Jekyll-Hyde Holy-Musical-B-man In-the-Heights Seussical Hair Rom%C3%A9o-et-Juliette-de-la-Haine-%C3%A0-l-Amour Anastasia TeniMyu Guys-and-Dolls Fame Music-Man Gypsy Fiddler-on-the-Roof West-Side-Story 9-to-5 Nutcracker Othello Aida Hairspray Big-Bang Seven-Brides-for-Seven-Brothers Jersey-Boys A-Doll-s-House Sound-of-Music Miss-Saigon Ghost Bonnie-Clyde Company King-and-I Antigone Bye-Bye-Birdie Once-on-This-Island 25th-Annual-Putnam-County-Spelling-Bee Bat-Boy-The-Musical Razia-s-Shadow Passion A-Chorus-Line Addams-Family Six My-Fair-Lady If-Then Fantasticks Oklahoma Notre-Dame-de-Paris Wall BLACK-PEARL Last-Five-Years Anything-Goes BLACK-WHITE Oedipus-the-King Wonderland Guy-Who-Didn-t-Like-Musicals Extinction Come-From-Away Sunset-Boulevard Ride-The-Cyclone Urinetown 1789-les-amants-de-la-Bastille Zombie-Prom Rosencranz-and-Guilderstern-Are-Dead Evita Cabaret A-Man-of-No-Importance Cyrano-de-Bergerac Monty-Python-s-Spamalot Black-Friday Our-Town Priscilla-Queen-of-the-Desert Twelfth-Night How-to-Succeed-in-Business-Without-Really-Trying Curtains Dreamgirls Young-Frankenstein Mary-Poppins Closer',
+    misc: 'Wrestling Misc-Books X-overs Vocaloid Misc-Plays-Musicals Web-Shows Misc-Tv-Shows Misc-Movies Anime-X-overs Misc-Anime-Manga Misc-Games Mythology Parodies-and-Spoofs Book-X-overs Buffy-X-overs Misc-Cartoons Cartoon-X-overs Greek-Mythology Misc-Comics Sailor-Moon-X-overs Game-X-overs Manhwa-Korean-Comics-%EB%A7%8C%ED%99%94 Red-vs-Blue Gundam-Wing-Sailor-Moon ManHua-Chinese-Comics-%E6%BC%AB%E7%94%BB Marching-Band TV-X-overs Radio-Dramas Digimon-Pokemon Movie-X-overs Final-Fantasy-X-overs Dragon-Ball-Z-Sailor-Moon SCP-Foundation-Mythos Norse-Mythology Hololive Japanese-Mythology Hypnosis-Mic-%E3%83%92%E3%83%97%E3%83%8E%E3%82%B7%E3%82%B9%E3%83%9E%E3%82%A4%E3%82%AF Welcome-to-Night-Vale Egyptian-Mythology Sanrio 17776-What-Football-Will-Look-Like-in-the-Future Finnish-Mythology Canaanite-Mythology Estonian-Mythology',
 };
 /** How many of the site's pages one list page may read to find a match. */
 var PAGES_PER_LIST = 4;
@@ -278,7 +278,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
         this.name = 'FanFiction.net';
         this.icon = 'src/en/fanfictionnet/icon.png';
         this.site = 'https://m.fanfiction.net/';
-        this.version = '1.3.0';
+        this.version = '1.4.0';
         /** Where each page of the list on screen starts among the site's pages. */
         this.listing = {
             key: '',
@@ -286,6 +286,10 @@ var FanFictionNetPlugin = /** @class */ (function () {
             firsts: {},
         };
         this.forms = {};
+        this.loadingForms = {};
+        this.fandomNames = [];
+        /** The fandom last typed or used, whose characters can be suggested. */
+        this.currentFandom = '';
         this.summaries = {};
         this.recentPages = [];
         this.resolveUrl = function (path, isNovel) {
@@ -429,8 +433,9 @@ var FanFictionNetPlugin = /** @class */ (function () {
                 type: filterInputs_1.FilterTypes.Picker,
             },
             characters: {
-                label: 'Characters, with commas (Harry Potter, Ginny)',
+                label: 'Characters, with commas (choose a fandom first)',
                 value: '',
+                autocomplete: true,
                 type: filterInputs_1.FilterTypes.TextInput,
             },
             pairing: {
@@ -441,11 +446,13 @@ var FanFictionNetPlugin = /** @class */ (function () {
             noCharacters: {
                 label: 'Without characters, with commas',
                 value: '',
+                autocomplete: true,
                 type: filterInputs_1.FilterTypes.TextInput,
             },
             world: {
                 label: 'World (needs a fandom), such as Marauders',
                 value: '',
+                autocomplete: true,
                 type: filterInputs_1.FilterTypes.TextInput,
             },
         };
@@ -651,26 +658,36 @@ var FanFictionNetPlugin = /** @class */ (function () {
             ? path
             : undefined;
     };
+    /** The big fandoms with this in their name, closest and biggest first. */
     FanFictionNetPlugin.prototype.bigFandoms = function (asked, section) {
+        var _this = this;
         if (section === void 0) { section = ''; }
+        if (!this.fandomNames.length) {
+            Object.keys(FANDOMS).forEach(function (key) {
+                FANDOMS[key].split(' ').forEach(function (slug, index) {
+                    var title = decodeURIComponent(slug).replace(/-/g, ' ');
+                    var path = "".concat(key, "/").concat(slug);
+                    _this.fandomNames.push({ path: path, title: title, name: plain(title), index: index });
+                });
+            });
+        }
         var wanted = plain(asked);
-        var found = [];
         if (!wanted)
             return [];
-        Object.keys(FANDOMS).forEach(function (key) {
-            if (section && section !== key)
-                return;
-            FANDOMS[key].split(' ').forEach(function (slug) {
-                var at = plain(decodeURIComponent(slug)).indexOf(wanted);
-                if (at === -1)
-                    return;
-                var same = plain(decodeURIComponent(slug)) === wanted;
-                found.push({ path: "".concat(key, "/").concat(slug), rank: same ? 0 : at ? 2 : 1 });
-            });
-        });
-        return [0, 1, 2].reduce(function (paths, rank) {
-            return paths.concat(found.filter(function (item) { return item.rank === rank; }).map(function (item) { return item.path; }));
-        }, []);
+        var rank = function (fandom) {
+            var at = fandom.name.indexOf(wanted);
+            if (at < 1)
+                return at ? -1 : fandom.name === wanted ? 0 : 1;
+            return words(fandom.title).some(function (word) { return word.indexOf(wanted) === 0; })
+                ? 2
+                : 3;
+        };
+        return this.fandomNames
+            .filter(function (fandom) { return !section || fandom.path.indexOf("".concat(section, "/")) === 0; })
+            .map(function (fandom) { return ({ fandom: fandom, rank: rank(fandom) }); })
+            .filter(function (item) { return item.rank !== -1; })
+            .sort(function (a, b) { return a.rank - b.rank || a.fandom.index - b.fandom.index; })
+            .map(function (item) { return item.fandom.path; });
     };
     /** Finds the fandom that was typed, by its address or by its name. */
     FanFictionNetPlugin.prototype.findFandom = function (input, section) {
@@ -747,18 +764,27 @@ var FanFictionNetPlugin = /** @class */ (function () {
             this.forms[fandom] = form;
     };
     FanFictionNetPlugin.prototype.form = function (fandom) {
+        var _this = this;
+        if (this.forms[fandom])
+            return Promise.resolve(this.forms[fandom]);
+        if (!this.loadingForms[fandom]) {
+            var done = function () {
+                delete _this.loadingForms[fandom];
+            };
+            this.loadingForms[fandom] = this.loadForm(fandom);
+            this.loadingForms[fandom].then(done, done);
+        }
+        return this.loadingForms[fandom];
+    };
+    FanFictionNetPlugin.prototype.loadForm = function (fandom) {
         return __awaiter(this, void 0, void 0, function () {
             var $, form;
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0:
-                        if (!!this.forms[fandom]) return [3 /*break*/, 2];
-                        return [4 /*yield*/, this.page("".concat(this.site).concat(fandom, "/?&srt=4&r=10"))];
+                    case 0: return [4 /*yield*/, this.page("".concat(this.site).concat(fandom, "/?&srt=4&r=10"))];
                     case 1:
                         $ = _a.sent();
                         this.readForm(fandom, $);
-                        _a.label = 2;
-                    case 2:
                         form = this.forms[fandom];
                         if (!form) {
                             throw (0, pluginError_1.createPluginError)(pluginError_1.PluginError.InvalidResponse, {
@@ -870,6 +896,8 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         return [4 /*yield*/, this.findFandom(((_r = filters === null || filters === void 0 ? void 0 : filters.fandom) === null || _r === void 0 ? void 0 : _r.value) || '', ((_s = filters === null || filters === void 0 ? void 0 : filters.section) === null || _s === void 0 ? void 0 : _s.value) || '')];
                     case 1:
                         fandom = _x.sent();
+                        if (fandom)
+                            this.currentFandom = fandom;
                         inFandom = fandom
                             ? function (row) {
                                 return !row.fandom ||
@@ -1078,19 +1106,77 @@ var FanFictionNetPlugin = /** @class */ (function () {
             });
         });
     };
-    /** Suggests fandoms while one is typed, without loading anything. */
+    /** Suggests what can be typed in a filter. */
     FanFictionNetPlugin.prototype.getFilterSuggestions = function (filterKey, query) {
         return __awaiter(this, void 0, void 0, function () {
+            var fandom, form, typed, last, before;
             return __generator(this, function (_a) {
-                if (filterKey !== 'fandom')
-                    return [2 /*return*/, []];
-                return [2 /*return*/, this.bigFandoms(query).map(function (path) {
-                        var _a = path.split('/'), section = _a[0], slug = _a[1];
-                        var name = decodeURIComponent(slug).replace(/-/g, ' ');
-                        return { label: "".concat(name, " (").concat(SECTIONS[section], ")"), value: path };
-                    })];
+                switch (_a.label) {
+                    case 0:
+                        if (filterKey === 'fandom')
+                            return [2 /*return*/, this.suggestFandoms(query)];
+                        if (!this.currentFandom)
+                            throw new Error('Choose a fandom first.');
+                        fandom = this.currentFandom;
+                        return [4 /*yield*/, this.form(fandom)];
+                    case 1:
+                        form = _a.sent();
+                        if (filterKey === 'world')
+                            return [2 /*return*/, this.suggest(fandom, form.worlds, query)];
+                        typed = query.split(',');
+                        last = typed.pop() || '';
+                        before = list(typed.join(','));
+                        return [2 /*return*/, this.suggest(fandom, form.characters.filter(function (option) { return before.indexOf(option.name) === -1; }), last).map(function (_a) {
+                                var label = _a.label, value = _a.value;
+                                return ({
+                                    label: label,
+                                    value: "".concat(__spreadArray(__spreadArray([], before, true), [value], false).join(', '), ", "),
+                                });
+                            })];
+                }
             });
         });
+    };
+    FanFictionNetPlugin.prototype.suggestFandoms = function (query) {
+        var _this = this;
+        var path = this.fandomPath(query);
+        var found = path ? [path] : this.bigFandoms(query);
+        if (found.length)
+            this.currentFandom = found[0];
+        if (path) {
+            // Its characters are likely to be asked for next.
+            this.form(path).catch(function () { return undefined; });
+            // The app keeps answers and would not ask again, but it forgets errors: a
+            // fandom that is chosen a second time must be noticed too.
+            throw new Error('This fandom is chosen already.');
+        }
+        return found.slice(0, 20).map(function (value) { return ({
+            label: "".concat(_this.fandomTitle(value), " (").concat(SECTIONS[value.split('/')[0]], ")"),
+            value: value,
+        }); });
+    };
+    FanFictionNetPlugin.prototype.fandomTitle = function (path) {
+        return decodeURIComponent(path.replace(CROSSOVERS_END, '').replace(/^.*\//, '')).replace(/-/g, ' ');
+    };
+    /** The app keeps suggestions between fandoms, so each says whose it is. */
+    FanFictionNetPlugin.prototype.suggest = function (fandom, options, typed) {
+        var _this = this;
+        var wanted = plain(typed);
+        if (!wanted)
+            return [];
+        var starts = function (option) {
+            return plain(option.name).indexOf(wanted) === 0 ||
+                words(option.name).some(function (word) { return word.indexOf(wanted) === 0; });
+        };
+        var close = options.filter(function (option) { return starts(option) || sameCharacter(typed, option.name); });
+        var rest = options.filter(function (option) {
+            return close.indexOf(option) === -1 &&
+                plain(option.name).indexOf(wanted) !== -1;
+        });
+        return __spreadArray(__spreadArray([], close, true), rest, true).slice(0, 20).map(function (option) { return ({
+            label: "".concat(option.name, " (").concat(_this.fandomTitle(fandom), ")"),
+            value: option.name,
+        }); });
     };
     /** Looks for titles; `author: name` looks for a writer's stories instead. */
     FanFictionNetPlugin.prototype.searchNovels = function (searchTerm, pageNo) {
