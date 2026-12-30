@@ -91,6 +91,7 @@ test('shows home, a fandom, titles and a pasted link', async () => {
   assert.deepEqual(await plugin.searchNovels(' lantern keeper ', 1), lantern);
   filters.fandom.value = 'https://www.fanfiction.net/book/Harry-Potter/?p=1';
   assert.deepEqual(await plugin.popularNovels(2, { filters }), lantern);
+  filters.fandom.value = '';
   filters.title.value = 'lantern keeper';
   assert.deepEqual(await plugin.popularNovels(1, { filters }), lantern);
   const link = 'https://www.fanfiction.net/s/555/2/Lantern-Keeper';
@@ -154,4 +155,205 @@ test('reports a missing story and a human check', async () => {
   });
   await assert.rejects(plugin.parseNovel('s/404'), { status: 404 });
   await assert.rejects(plugin.parseNovel('s/1'), /Just a moment/);
+});
+
+const day = 86400;
+const now = Math.floor(Date.now() / 1000);
+/** A list row, as the mobile site writes them. */
+const story2 = (id, name, details, age = 0, done = false) =>
+  `<div class="bs">${done ? '<img src="/static/script-attribute-c.png">' : ''}<a href="/s/${id}/1/x">${name}</a> by <a href="/u/9/m">M</a> Text.<div class="gray">${details.replace('DATE', `published: <span data-xutime="${now - age * day}">Jul 7, 2024</span>`)}</div></div>`;
+const form =
+  '<a href="/crossovers/Harry-Potter/224/">53K</a><select name="c1"><option value="0">All</option><option value="9">Harriet P.</option><option value="1">Harry P.</option><option value="3">Hermione G.</option></select><select name="v1"><option value="0">World: All</option><option value="7">Marauders</option></select>';
+const base = `${site}book/Harry-Potter/?srt=4&r=10`;
+
+async function filtered(pages, values, pageNo = 1) {
+  const { plugin, asked } = await withPages(pages);
+  const filters = structuredClone(plugin.filters);
+  for (const key of Object.keys(values)) filters[key].value = values[key];
+  const novels = await plugin.popularNovels(pageNo, { filters });
+  return { names: novels.map(n => n.name), asked, plugin, filters };
+}
+
+test('asks a fandom page for everything the site can filter', async () => {
+  const formPage = `${site}book/Harry-Potter/?&srt=4&r=10`;
+  const wanted = `${site}book/Harry-Potter/?srt=5&r=4&g1=3&g2=2&lan=2&len=60&s=2&c1=1&c2=3&v1=7&pm=1&p=1`;
+  const { names, asked } = await filtered(
+    {
+      [formPage]: wrap(form),
+      [wanted]: wrap(form + story2(1, 'One', 'M, Spanish, words: 70k+, DATE')),
+    },
+    {
+      fandom: 'harry potter',
+      sort: '5',
+      rating: '4',
+      genre: '3',
+      genre2: '2',
+      language: '2',
+      length: 'o60',
+      status: '2',
+      characters: 'Harry Potter, hermione',
+      pairing: true,
+      world: 'marauders',
+    },
+  );
+  assert.deepEqual(asked, [formPage, wanted]);
+  assert.deepEqual(names, ['One']);
+});
+
+test('explains an unknown character or fandom', async () => {
+  const pages = { [`${site}book/Harry-Potter/?&srt=4&r=10`]: wrap(form) };
+  await assert.rejects(
+    filtered(pages, { fandom: 'Harry Potter', characters: 'Naruto' }),
+    /no character "Naruto".*Harriet P\., Harry P\./,
+  );
+  await assert.rejects(filtered({}, { fandom: 'Zzz' }), /Choose its section/);
+});
+
+test('does the filtering the site leaves out, over several pages', async () => {
+  const query = `${base}&_g1=2`;
+  const pages = {
+    [`${query}&p=1`]: wrap(
+      story2(1, 'Love', 'T, English, Humor & Romance, words: 5k+, DATE') +
+        story2(2, 'Draco', 'T, English, words: 5k+, DATE, Harry P., Draco M.'),
+    ),
+    [`${query}&p=2`]: wrap(
+      story2(3, 'Fun', 'T, English, Humor, words: 5k+, DATE, Harry P.') +
+        story2(4, 'Odd row', 'something new'),
+    ),
+    [`${query}&p=3`]: wrap(
+      story2(5, 'More', 'K, English, Sci-Fi, words: 1k+, DATE'),
+    ),
+  };
+  const values = {
+    fandom: 'book/Harry-Potter',
+    noGenre: '2',
+    noCharacters: 'draco malfoy',
+  };
+  const { names, plugin, filters, asked } = await filtered(pages, values);
+  assert.deepEqual(names, ['Fun', 'Odd row']);
+  const next = async n =>
+    (await plugin.popularNovels(n, { filters })).map(novel => novel.name);
+  assert.deepEqual(await next(2), ['More']);
+  assert.deepEqual(await next(2), ['More']);
+  assert.deepEqual(await next(3), []);
+  assert.equal(asked.length, 4);
+});
+
+test('a time range stops at the first older story', async () => {
+  const pages = {
+    [`${site}book/Harry-Potter/?srt=2&r=10&t=12&p=1`]: wrap(
+      story2(1, 'New', 'T, English, words: 5k+, DATE', 2) +
+        story2(2, 'Old', 'T, English, words: 5k+, DATE', 9),
+    ),
+  };
+  const values = { fandom: 'Harry Potter', time: '12' };
+  const { names, plugin, filters, asked } = await filtered(pages, values);
+  assert.deepEqual(names, ['New']);
+  assert.deepEqual(await plugin.popularNovels(2, { filters }), []);
+  assert.equal(asked.length, 1);
+});
+
+test('narrows a title search', async () => {
+  const wanted = `${site}search/?ready=1&keywords=bell&type=story&match=any&categoryid=224&censorid=103&languageid=1&statusid=2&genreid=3&words=5&formatid=2&sort=dateupdate&ppage=1`;
+  const { names } = await filtered(
+    {
+      [`${site}book/Harry-Potter/?&srt=4&r=10`]: wrap(form),
+      [wanted]: wrap(
+        story2(
+          1,
+          'A',
+          'Harry Potter, T, English, Humor & Drama, chapters: 2, words: 45k+, favs: 1k+, DATE, [Harry P., Ginny W.] Ron W.',
+        ) +
+          story2(
+            2,
+            'B',
+            'Harry Potter, T, English, Humor & Drama, words: 31k+, DATE, [Harry P., Ginny W.]',
+          ) +
+          story2(
+            3,
+            'C',
+            'Harry Potter, T, English, Humor, words: 45k+, DATE, [Harry P., Ginny W.]',
+          ) +
+          story2(
+            4,
+            'D',
+            'Harry Potter, T, English, Humor & Drama, words: 45k+, DATE, [Ron W., Ginny W.] Harry P.',
+          ),
+      ),
+    },
+    {
+      title: 'bell',
+      match: 'any',
+      fandom: 'Harry Potter',
+      rating: '103',
+      language: '1',
+      status: '2',
+      genre: '3',
+      genre2: '4',
+      length: 'o40',
+      crossovers: '2',
+      sort: '1',
+      characters: 'harry, ginny weasley',
+      pairing: true,
+    },
+  );
+  assert.deepEqual(names, ['A']);
+});
+
+test('filters the home list and a writer in the app', async () => {
+  const rows =
+    story2(
+      1,
+      'A',
+      "Hanna is not a Boy's Name, M, Spanish, Angst, words: 900, DATE",
+      0,
+      true,
+    ) +
+    story2(2, 'B', 'House, M.D., K+, English, words: 12k+, DATE') +
+    story2(
+      3,
+      'C',
+      'Harry Potter & Bleach, K+, English, Angst, words: 1.2m+, DATE',
+    );
+  const home = { [`${site}j/0/2/0/`]: wrap(rows) };
+  assert.deepEqual((await filtered(home, { status: '2' })).names, ['A']);
+  assert.deepEqual((await filtered(home, { genre: '1' })).names, ['B']);
+  assert.deepEqual((await filtered(home, { rating: '102' })).names, ['B', 'C']);
+  assert.deepEqual((await filtered(home, { length: 'o300' })).names, ['C']);
+  const writer = { [`${site}u/7/?a=s`]: wrap(rows) };
+  const author = 'https://www.fanfiction.net/u/7/x';
+  assert.deepEqual(
+    (await filtered(writer, { author, fandom: 'harry potter' })).names,
+    ['C'],
+  );
+});
+
+test('opens crossovers and finds smaller fandoms by name', async () => {
+  const crossed = `${site}Harry-Potter-Crossovers/224/0/?srt=4&r=10&p=1`;
+  const { names } = await filtered(
+    {
+      [`${site}book/Harry-Potter/?&srt=4&r=10`]: wrap(form),
+      [crossed]: wrap(
+        story2(1, 'X', 'Harry Potter & Bleach, T, English, DATE'),
+      ),
+    },
+    { fandom: 'Harry Potter', crossovers: '1' },
+  );
+  assert.deepEqual(names, ['X']);
+  const small = await filtered(
+    {
+      [`${site}book/?l=h`]: wrap('<a href="/book/Half-Magic/">Half Magic</a>'),
+      [`${site}book/Half-Magic/?srt=4&r=10&p=1`]: wrap(
+        story2(1, 'Coin', 'K, English, words: 1k+, DATE'),
+      ),
+    },
+    { fandom: 'half magic', section: 'book' },
+  );
+  assert.deepEqual(small.names, ['Coin']);
+  const { plugin, asked } = await withPages({});
+  const found = await plugin.getFilterSuggestions('fandom', 'pokemon');
+  assert.deepEqual(found, [
+    { label: 'Pokémon (Games)', value: 'game/Pok%C3%A9mon' },
+  ]);
+  assert.equal(asked.length, 0);
 });
