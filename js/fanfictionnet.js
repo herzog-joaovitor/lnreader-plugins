@@ -51,20 +51,17 @@ var novelStatus_1 = require("@libs/novelStatus");
 var pluginError_1 = require("@libs/pluginError");
 var cheerio_1 = require("cheerio");
 /**
- * fanfiction.net: a page is asked for directly first, which is quick. Cloudflare
- * may refuse that, and then the app's hidden WebView reads it
- * (`fetchViaWebview`): slower, because it waits for the page's ads as well. A
- * check that needs the person is reported as `Captcha`, for them to pass in the
- * WebView; the plugin never tries to.
+ * fanfiction.net: Cloudflare refuses plain requests, so the app's hidden
+ * WebView reads the pages (`fetchViaWebview`). Do not try a plain request
+ * first: it shares the WebView's cookies, and pages stopped loading when a
+ * version did. A check that needs the person is reported as `Captcha`, for them
+ * to pass in the WebView; the plugin never tries to.
  *
  * Paths: `s/<id>` for a story and `s/<id>/<n>` for a chapter. The site adds a
  * title slug to its links, which changes when a story is renamed, so it is
  * left out. A story has no page of its own: chapter 1 carries its details.
  */
-var DIRECT_TIMEOUT_MS = 8000;
-var WEBVIEW_TIMEOUT_MS = 60000;
-/** How long to go straight to the WebView after a direct request is refused. */
-var DIRECT_RETRY_MS = 10 * 60 * 1000;
+var WEBVIEW_TIMEOUT_MS = 30000;
 /** Opening a story asks for the same page as its first chapter. */
 var RECENT_PAGE_MS = 2 * 60 * 1000;
 var RECENT_PAGES = 4;
@@ -100,8 +97,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
         this.name = 'FanFiction.net';
         this.icon = 'src/en/fanfictionnet/icon.png';
         this.site = 'https://www.fanfiction.net/';
-        this.version = '1.1.0';
-        this.directBlockedUntil = 0;
+        this.version = '1.1.1';
         this.recentPages = [];
         this.resolveUrl = function (path, isNovel) {
             return "".concat(_this.site).concat(path).concat(isNovel ? '/1/' : '/');
@@ -167,74 +163,52 @@ var FanFictionNetPlugin = /** @class */ (function () {
             },
         };
     }
-    /** The page's HTML, or undefined when the site does not give it directly. */
-    FanFictionNetPlugin.prototype.directHtml = function (url) {
-        return __awaiter(this, void 0, void 0, function () {
-            var timer, html, _a;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
-                    case 0:
-                        if (Date.now() < this.directBlockedUntil)
-                            return [2 /*return*/, undefined];
-                        _b.label = 1;
-                    case 1:
-                        _b.trys.push([1, 3, 4, 5]);
-                        return [4 /*yield*/, Promise.race([
-                                (0, fetch_1.fetchApi)(url).then(function (res) { return (res.ok ? res.text() : ''); }),
-                                new Promise(function (resolve) {
-                                    timer = setTimeout(function () { return resolve(''); }, DIRECT_TIMEOUT_MS);
-                                }),
-                            ])];
-                    case 2:
-                        html = _b.sent();
-                        if (html && (0, cheerio_1.load)(html)(PAGE_READY).length)
-                            return [2 /*return*/, html];
-                        return [3 /*break*/, 5];
-                    case 3:
-                        _a = _b.sent();
-                        return [3 /*break*/, 5];
-                    case 4:
-                        if (timer !== undefined)
-                            clearTimeout(timer);
-                        return [7 /*endfinally*/];
-                    case 5:
-                        this.directBlockedUntil = Date.now() + DIRECT_RETRY_MS;
-                        return [2 /*return*/, undefined];
-                }
-            });
+    /** Says what the app was given instead, so that a report can be acted on. */
+    FanFictionNetPlugin.prototype.noPage = function (url, seen, started) {
+        var seconds = Math.round((Date.now() - started) / 1000);
+        var address = url.replace(this.site, '/');
+        return (0, pluginError_1.createPluginError)(pluginError_1.PluginError.Captcha, {
+            status: 403,
+            message: "FanFiction.net did not give this page. Open it in the WebView, then try again. [".concat(this.version, " ").concat(address, " ").concat(seconds, "s: ").concat(seen, "]"),
+            url: url,
         });
     };
-    FanFictionNetPlugin.prototype.webviewHtml = function (url) {
+    FanFictionNetPlugin.prototype.load = function (url) {
         return __awaiter(this, void 0, void 0, function () {
-            var html, res, _a;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var started, response, html_1, html, res, error_1, reason, $, title;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
                     case 0:
-                        if (typeof fetch_1.fetchViaWebview !== 'function') {
-                            throw (0, pluginError_1.createPluginError)(pluginError_1.PluginError.Captcha, { status: 403, url: url });
-                        }
-                        _b.label = 1;
+                        started = Date.now();
+                        if (!(typeof fetch_1.fetchViaWebview !== 'function')) return [3 /*break*/, 3];
+                        return [4 /*yield*/, (0, fetch_1.fetchApi)(url)];
                     case 1:
-                        _b.trys.push([1, 3, , 4]);
+                        response = _a.sent();
+                        (0, pluginError_1.checkResponse)(response);
+                        return [4 /*yield*/, response.text()];
+                    case 2:
+                        html_1 = _a.sent();
+                        (0, pluginError_1.assertNoChallenge)(html_1, url, response.url);
+                        return [2 /*return*/, html_1];
+                    case 3:
+                        _a.trys.push([3, 5, , 6]);
                         return [4 /*yield*/, (0, fetch_1.fetchViaWebview)(url, {
                                 waitForSelector: PAGE_READY,
                                 timeoutMs: WEBVIEW_TIMEOUT_MS,
-                                settleMs: 0,
                             })];
-                    case 2:
-                        res = _b.sent();
-                        html = res.html;
-                        return [3 /*break*/, 4];
-                    case 3:
-                        _a = _b.sent();
-                        throw (0, pluginError_1.createPluginError)(pluginError_1.PluginError.NetworkError, {
-                            message: 'FanFiction.net took too long to answer. Try again, or open it in the WebView.',
-                            url: url,
-                        });
                     case 4:
-                        (0, pluginError_1.assertNoChallenge)(html, url, url);
-                        if (!(0, cheerio_1.load)(html)(PAGE_READY).length) {
-                            throw (0, pluginError_1.createPluginError)(pluginError_1.PluginError.Captcha, { status: 403, url: url });
+                        res = _a.sent();
+                        html = res.html;
+                        return [3 /*break*/, 6];
+                    case 5:
+                        error_1 = _a.sent();
+                        reason = error_1 instanceof Error ? error_1.message : String(error_1);
+                        throw this.noPage(url, reason, started);
+                    case 6:
+                        $ = (0, cheerio_1.load)(html);
+                        if (!$(PAGE_READY).length) {
+                            title = $('title').first().text().trim() || 'no title';
+                            throw this.noPage(url, "\"".concat(title, "\""), started);
                         }
                         return [2 /*return*/, html];
                 }
@@ -243,27 +217,18 @@ var FanFictionNetPlugin = /** @class */ (function () {
     };
     FanFictionNetPlugin.prototype.page = function (url) {
         return __awaiter(this, void 0, void 0, function () {
-            var now, recent, html, _a;
-            var _b;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            var now, recent, html;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
                     case 0:
                         now = Date.now();
                         this.recentPages = this.recentPages.filter(function (page) { return now - page.time < RECENT_PAGE_MS; });
                         recent = this.recentPages.find(function (page) { return page.url === url; });
                         if (recent)
                             return [2 /*return*/, (0, cheerio_1.load)(recent.html)];
-                        return [4 /*yield*/, this.directHtml(url)];
+                        return [4 /*yield*/, this.load(url)];
                     case 1:
-                        if (!((_b = (_c.sent())) !== null && _b !== void 0)) return [3 /*break*/, 2];
-                        _a = _b;
-                        return [3 /*break*/, 4];
-                    case 2: return [4 /*yield*/, this.webviewHtml(url)];
-                    case 3:
-                        _a = (_c.sent());
-                        _c.label = 4;
-                    case 4:
-                        html = _a;
+                        html = _a.sent();
                         this.recentPages = __spreadArray([
                             { url: url, html: html, time: Date.now() }
                         ], this.recentPages, true).slice(0, RECENT_PAGES);
