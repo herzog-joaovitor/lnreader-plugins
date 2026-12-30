@@ -30,6 +30,7 @@ const WEBVIEW_TIMEOUT_MS = 30000;
 const RECENT_PAGE_MS = 2 * 60 * 1000;
 const RECENT_PAGES = 4;
 const PAGE_READY = '#content';
+const TYPING_MS = 1500;
 
 /** The site's own numbers for its genres and languages. */
 const GENRES: Record<string, string> = {
@@ -197,6 +198,20 @@ const FANDOMS: Record<string, string> = {
   misc: 'Wrestling Misc-Books X-overs Vocaloid Misc-Plays-Musicals Web-Shows Misc-Tv-Shows Misc-Movies Anime-X-overs Misc-Anime-Manga Misc-Games Mythology Parodies-and-Spoofs Book-X-overs Buffy-X-overs Misc-Cartoons Cartoon-X-overs Greek-Mythology Misc-Comics Sailor-Moon-X-overs Game-X-overs Manhwa-Korean-Comics-%EB%A7%8C%ED%99%94 Red-vs-Blue Gundam-Wing-Sailor-Moon ManHua-Chinese-Comics-%E6%BC%AB%E7%94%BB Marching-Band TV-X-overs Radio-Dramas Digimon-Pokemon Movie-X-overs Final-Fantasy-X-overs Dragon-Ball-Z-Sailor-Moon SCP-Foundation-Mythos Norse-Mythology Hololive Japanese-Mythology Hypnosis-Mic-%E3%83%92%E3%83%97%E3%83%8E%E3%82%B7%E3%82%B9%E3%83%9E%E3%82%A4%E3%82%AF Welcome-to-Night-Vale Egyptian-Mythology Sanrio 17776-What-Football-Will-Look-Like-in-the-Future Finnish-Mythology Canaanite-Mythology Estonian-Mythology',
 };
 
+/** Offered before anything is typed. */
+const POPULAR = ['book', 'anime', 'movie', 'tv', 'game', 'cartoon'].reduce<
+  string[]
+>(
+  (paths, key) =>
+    paths.concat(
+      FANDOMS[key]
+        .split(' ')
+        .slice(0, 8)
+        .map(slug => `${key}/${slug}`),
+    ),
+  [],
+);
+
 /** How many of the site's pages one list page may read to find a match. */
 const PAGES_PER_LIST = 4;
 
@@ -289,7 +304,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
   name = 'FanFiction.net';
   icon = 'src/en/fanfictionnet/icon.png';
   site = 'https://m.fanfiction.net/';
-  version = '1.4.0';
+  version = '1.5.0';
 
   /** Where each page of the list on screen starts among the site's pages. */
   private listing = {
@@ -302,6 +317,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
   private fandomNames: Fandom[] = [];
   /** The fandom last typed or used, whose characters can be suggested. */
   private currentFandom = '';
+  private formTimer: ReturnType<typeof setTimeout> | undefined;
   private summaries: Record<string, string> = {};
   private recentPages: { url: string; html: string; time: number }[] = [];
 
@@ -566,7 +582,10 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       $.html().match(/\bcid1\s*[:=]\s*(\d+)/)?.[1] ||
       '';
     const form = { id, characters: options('c1'), worlds: options('v1') };
-    if (id || form.characters.length) this.forms[fandom] = form;
+    if (id || form.characters.length) {
+      this.forms[fandom] = form;
+      if (fandom === this.currentFandom) this.showForm(form);
+    }
   }
 
   private form(fandom: string): Promise<FandomForm> {
@@ -697,11 +716,33 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     const title = filters?.title?.value?.trim() || '';
     const author = filters?.author?.value?.trim() || '';
     const crossovers = filters?.crossovers?.value || '';
-    const fandom = await this.findFandom(
-      filters?.fandom?.value || '',
-      filters?.section?.value || '',
-    );
-    if (fandom) this.currentFandom = fandom;
+    const typed = filters?.fandom?.value?.trim() || '';
+    const picked = filters?.fandomPick?.value || '';
+    // Text that was changed after a choice from the list counts more.
+    const usePicked =
+      !!picked &&
+      (!typed ||
+        typed === picked ||
+        plain(this.fandomTitle(picked)).indexOf(plain(typed)) !== -1);
+    const fandom = usePicked
+      ? picked
+      : await this.findFandom(typed, filters?.section?.value || '');
+    if (fandom) {
+      this.currentFandom = fandom;
+      if (this.forms[fandom]) this.showForm(this.forms[fandom]);
+    }
+    let withCast = filters?.cast?.value?.include || [];
+    let withoutCast = filters?.cast?.value?.exclude || [];
+    if (fandom && (withCast.length || withoutCast.length)) {
+      // Choices made for another fandom stay ticked in the app.
+      const { characters } = await this.form(fandom);
+      const isHere = (name: string) =>
+        characters.some(option => option.name === name);
+      withCast = withCast.filter(isHere);
+      withoutCast = withoutCast.filter(isHere);
+    }
+    chosen.characters = [...chosen.characters, ...withCast];
+    chosen.noCharacters = [...chosen.noCharacters, ...withoutCast];
     const inFandom: Keep | undefined = fandom
       ? row =>
           !row.fandom ||
@@ -803,7 +844,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       chosen.characters.slice(0, 4).forEach((name, index) => {
         add(`c${index + 1}`, this.pick('character', name, form.characters));
       });
-      if (more.world) add('v1', this.pick('world', more.world, form.worlds));
+      add('v1', form.worlds.find(world => world.name === more.world)?.value);
       if (chosen.pairing && chosen.characters.length > 1) add('pm', '1');
       if (chosen.characters.length <= 4) done.push('characters');
     }
@@ -897,22 +938,67 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       .map(row => row.novel);
   }
 
+  /**
+   * LNReader 2.1.5 makes a list of suggestions but never shows it, so they are
+   * also put in lists of their own. The app reads those lists again whenever one
+   * is opened, as long as the filter stays the same object.
+   */
+  private showFandoms(paths: string[]) {
+    const pick = this.filters.fandomPick;
+    const before = pick.options.slice(1);
+    // The app does not ask twice for the same text, so older answers stay.
+    pick.options = [
+      pick.options[0],
+      ...paths.map(path => this.fandomOption(path)),
+      ...before.filter(option => paths.indexOf(option.value) === -1),
+    ].slice(0, 80);
+  }
+
+  private showForm(form: FandomForm, first: string[] = []) {
+    const { cast, world } = this.filters;
+    const title = this.fandomTitle(this.currentFandom);
+    const names = form.characters
+      .map(option => option.name)
+      .filter((name, index, all) => all.indexOf(name) === index);
+    cast.label = `Characters of ${title}`;
+    cast.options = [
+      ...first,
+      ...names.filter(name => first.indexOf(name) === -1),
+    ].map(name => ({ label: name, value: name }));
+    world.label = `World of ${title}`;
+    world.options = [
+      { label: 'All', value: '' },
+      ...form.worlds.map(({ name }) => ({ label: name, value: name })),
+    ];
+  }
+
+  private fandomOption(path: string) {
+    return {
+      label: `${this.fandomTitle(path)} (${SECTIONS[path.split('/')[0]]})`,
+      value: path,
+    };
+  }
+
   /** Suggests what can be typed in a filter. */
   async getFilterSuggestions(filterKey: string, query: string) {
     if (filterKey === 'fandom') return this.suggestFandoms(query);
     if (!this.currentFandom) throw new Error('Choose a fandom first.');
     const fandom = this.currentFandom;
     const form = await this.form(fandom);
-    if (filterKey === 'world') return this.suggest(fandom, form.worlds, query);
     // Only the last name is still being typed; a choice replaces the whole text.
     const typed = query.split(',');
     const last = typed.pop() || '';
     const before = list(typed.join(','));
-    return this.suggest(
+    const found = this.suggest(
       fandom,
       form.characters.filter(option => before.indexOf(option.name) === -1),
       last,
-    ).map(({ label, value }) => ({
+    );
+    this.showForm(
+      form,
+      found.map(option => option.value),
+    );
+    return found.map(({ label, value }) => ({
       label,
       value: `${[...before, value].join(', ')}, `,
     }));
@@ -921,7 +1007,19 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
   private suggestFandoms(query: string) {
     const path = this.fandomPath(query);
     const found = path ? [path] : this.bigFandoms(query);
-    if (found.length) this.currentFandom = found[0];
+    if (found.length) {
+      this.currentFandom = found[0];
+      const form = this.forms[found[0]];
+      if (form) this.showForm(form);
+      if (!path) {
+        this.showFandoms(found.slice(0, 20));
+        // Its characters are read once the typing seems to be over.
+        clearTimeout(this.formTimer);
+        this.formTimer = setTimeout(() => {
+          this.form(found[0]).catch(() => undefined);
+        }, TYPING_MS);
+      }
+    }
     if (path) {
       // Its characters are likely to be asked for next.
       this.form(path).catch(() => undefined);
@@ -929,10 +1027,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       // fandom that is chosen a second time must be noticed too.
       throw new Error('This fandom is chosen already.');
     }
-    return found.slice(0, 20).map(value => ({
-      label: `${this.fandomTitle(value)} (${SECTIONS[value.split('/')[0]]})`,
-      value,
-    }));
+    return found.slice(0, 20).map(value => this.fandomOption(value));
   }
 
   private fandomTitle(path: string): string {
@@ -1134,6 +1229,15 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       autocomplete: true,
       type: FilterTypes.TextInput,
     },
+    fandomPick: {
+      label: 'Matching fandoms',
+      value: '',
+      options: [
+        { label: 'The closest to what I typed', value: '' },
+        ...POPULAR.map(path => this.fandomOption(path)),
+      ],
+      type: FilterTypes.Picker,
+    },
     section: {
       label: 'Section (for smaller fandoms)',
       value: '',
@@ -1246,8 +1350,14 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       ],
       type: FilterTypes.Picker,
     },
+    cast: {
+      label: 'Characters (tap after choosing a fandom)',
+      value: {} as { include?: string[]; exclude?: string[] },
+      options: [] as { label: string; value: string }[],
+      type: FilterTypes.ExcludableCheckboxGroup,
+    },
     characters: {
-      label: 'Characters, with commas (choose a fandom first)',
+      label: 'Or type characters, with commas',
       value: '',
       autocomplete: true,
       type: FilterTypes.TextInput,
@@ -1258,16 +1368,16 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       type: FilterTypes.Switch,
     },
     noCharacters: {
-      label: 'Without characters, with commas',
+      label: 'Or type characters to leave out',
       value: '',
       autocomplete: true,
       type: FilterTypes.TextInput,
     },
     world: {
-      label: 'World (needs a fandom), such as Marauders',
+      label: 'World (tap after choosing a fandom)',
       value: '',
-      autocomplete: true,
-      type: FilterTypes.TextInput,
+      options: [{ label: 'All', value: '' }],
+      type: FilterTypes.Picker,
     },
   } satisfies Filters;
 }

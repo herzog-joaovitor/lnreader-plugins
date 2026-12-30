@@ -193,7 +193,7 @@ test('asks a fandom page for everything the site can filter', async () => {
       status: '2',
       characters: 'Harry Potter, hermione',
       pairing: true,
-      world: 'marauders',
+      world: 'Marauders',
     },
   );
   assert.deepEqual(asked, [formPage, wanted]);
@@ -392,10 +392,57 @@ test('suggests fandoms, characters and worlds', async () => {
     'Harry P., Hermione G., ',
   ]);
   assert.deepEqual(await ask('characters', 'Harry P.,'), []);
-  assert.deepEqual(await ask('world', 'mar'), ['Marauders']);
   assert.deepEqual(asked, [formPage]);
 
   await assert.rejects(ask('fandom', 'anime/Naruto'));
   const [naruto] = await plugin.getFilterSuggestions('characters', 'nar');
   assert.equal(naruto.label, 'Naruto U. (Naruto)');
+});
+
+test('puts suggestions in lists the app can show', async () => {
+  const formPage = `${site}book/Harry-Potter/?&srt=4&r=10`;
+  const wanted = `${site}book/Harry-Potter/?srt=4&r=10&c1=1&v1=7&p=1`;
+  const { plugin, asked } = await withPages({
+    [formPage]: wrap(form),
+    [wanted]: wrap(
+      form +
+        story2(1, 'A', 'T, English, words: 1k+, DATE, Harry P.') +
+        story2(2, 'B', 'T, English, words: 1k+, DATE, Harry P., Hermione G.'),
+    ),
+    [`${site}anime/Naruto/?&srt=4&r=10`]: wrap(
+      '<select name="c1"><option value="5">Naruto U.</option></select>',
+    ),
+    [`${site}anime/Naruto/?srt=4&r=10&p=1`]: wrap(
+      story2(3, 'N', 'T, English, words: 1k+, DATE'),
+    ),
+  });
+  const { fandomPick, cast, world } = plugin.filters;
+  const labels = filter => filter.options.map(option => option.label);
+  await plugin.getFilterSuggestions('fandom', 'har');
+  await plugin.getFilterSuggestions('fandom', 'nar');
+  assert.equal(labels(fandomPick)[1], 'Naruto (Anime and manga)');
+  assert.ok(labels(fandomPick).includes('Harvest Moon (Games)'));
+  assert.equal(new Set(labels(fandomPick)).size, fandomPick.options.length);
+  await plugin.getFilterSuggestions('fandom', 'harry');
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  // Only the last fandom typed is loaded.
+  assert.deepEqual(asked, [formPage]);
+  assert.equal(cast.label, 'Characters of Harry Potter');
+  assert.deepEqual(labels(cast), ['Harriet P.', 'Harry P.', 'Hermione G.']);
+  assert.deepEqual(labels(world), ['All', 'Marauders']);
+  await plugin.getFilterSuggestions('characters', 'her');
+  assert.equal(labels(cast)[0], 'Hermione G.');
+
+  const filters = structuredClone(plugin.filters);
+  filters.fandom.value = 'har';
+  filters.fandomPick.value = 'book/Harry-Potter';
+  filters.cast.value = { include: ['Harry P.'], exclude: ['Hermione G.'] };
+  filters.world.value = 'Marauders';
+  const names = async () =>
+    (await plugin.popularNovels(1, { filters })).map(novel => novel.name);
+  assert.deepEqual(await names(), ['A']);
+  // Text typed after a choice wins, and the other fandom's choices are dropped.
+  filters.fandom.value = 'naruto';
+  assert.deepEqual(await names(), ['N']);
+  assert.equal(cast.label, 'Characters of Naruto');
 });
