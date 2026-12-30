@@ -81,6 +81,7 @@ var WEBVIEW_TIMEOUT_MS = 30000;
 var RECENT_PAGE_MS = 2 * 60 * 1000;
 var RECENT_PAGES = 4;
 var PAGE_READY = '#content';
+var TYPING_MS = 1500;
 /** The site's own numbers for its genres and languages. */
 var GENRES = {
     Adventure: '6',
@@ -227,6 +228,13 @@ var FANDOMS = {
     play: 'Screenplays RENT Wicked Les-Mis%C3%A9rables Cats Shakespeare Hamilton Newsies Starship Spring-Awakening 13 Dr-Horrible-s-Sing-Along-Blog We-Will-Rock-You Next-to-Normal Love-Never-Dies Book-of-Mormon Phantom-of-the-Opera Little-Shop-of-Horrors Dear-Evan-Hansen Romeo-Juliet Be-More-Chill Producers American-Idiot Legally-Blonde Sweeney-Todd Tanz-der-Vampire Avenue-Q Bare Into-the-Woods Jesus-Christ-Superstar A-Gentleman-s-Guide-to-Love-and-Murder Chess Macbeth Mozart-l-op%C3%A9ra-rock A-Midsummer-s-Night-Dream Starlight-Express Annie Oliver Cirque-du-Soleil Heathers Scene Elisabeth Hadestown Much-Ado-About-Nothing 1776 Jekyll-Hyde Holy-Musical-B-man In-the-Heights Seussical Hair Rom%C3%A9o-et-Juliette-de-la-Haine-%C3%A0-l-Amour Anastasia TeniMyu Guys-and-Dolls Fame Music-Man Gypsy Fiddler-on-the-Roof West-Side-Story 9-to-5 Nutcracker Othello Aida Hairspray Big-Bang Seven-Brides-for-Seven-Brothers Jersey-Boys A-Doll-s-House Sound-of-Music Miss-Saigon Ghost Bonnie-Clyde Company King-and-I Antigone Bye-Bye-Birdie Once-on-This-Island 25th-Annual-Putnam-County-Spelling-Bee Bat-Boy-The-Musical Razia-s-Shadow Passion A-Chorus-Line Addams-Family Six My-Fair-Lady If-Then Fantasticks Oklahoma Notre-Dame-de-Paris Wall BLACK-PEARL Last-Five-Years Anything-Goes BLACK-WHITE Oedipus-the-King Wonderland Guy-Who-Didn-t-Like-Musicals Extinction Come-From-Away Sunset-Boulevard Ride-The-Cyclone Urinetown 1789-les-amants-de-la-Bastille Zombie-Prom Rosencranz-and-Guilderstern-Are-Dead Evita Cabaret A-Man-of-No-Importance Cyrano-de-Bergerac Monty-Python-s-Spamalot Black-Friday Our-Town Priscilla-Queen-of-the-Desert Twelfth-Night How-to-Succeed-in-Business-Without-Really-Trying Curtains Dreamgirls Young-Frankenstein Mary-Poppins Closer',
     misc: 'Wrestling Misc-Books X-overs Vocaloid Misc-Plays-Musicals Web-Shows Misc-Tv-Shows Misc-Movies Anime-X-overs Misc-Anime-Manga Misc-Games Mythology Parodies-and-Spoofs Book-X-overs Buffy-X-overs Misc-Cartoons Cartoon-X-overs Greek-Mythology Misc-Comics Sailor-Moon-X-overs Game-X-overs Manhwa-Korean-Comics-%EB%A7%8C%ED%99%94 Red-vs-Blue Gundam-Wing-Sailor-Moon ManHua-Chinese-Comics-%E6%BC%AB%E7%94%BB Marching-Band TV-X-overs Radio-Dramas Digimon-Pokemon Movie-X-overs Final-Fantasy-X-overs Dragon-Ball-Z-Sailor-Moon SCP-Foundation-Mythos Norse-Mythology Hololive Japanese-Mythology Hypnosis-Mic-%E3%83%92%E3%83%97%E3%83%8E%E3%82%B7%E3%82%B9%E3%83%9E%E3%82%A4%E3%82%AF Welcome-to-Night-Vale Egyptian-Mythology Sanrio 17776-What-Football-Will-Look-Like-in-the-Future Finnish-Mythology Canaanite-Mythology Estonian-Mythology',
 };
+/** Offered before anything is typed. */
+var POPULAR = ['book', 'anime', 'movie', 'tv', 'game', 'cartoon'].reduce(function (paths, key) {
+    return paths.concat(FANDOMS[key]
+        .split(' ')
+        .slice(0, 8)
+        .map(function (slug) { return "".concat(key, "/").concat(slug); }));
+}, []);
 /** How many of the site's pages one list page may read to find a match. */
 var PAGES_PER_LIST = 4;
 /** Compares names without case, accents, spaces, punctuation or "The". */
@@ -278,7 +286,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
         this.name = 'FanFiction.net';
         this.icon = 'src/en/fanfictionnet/icon.png';
         this.site = 'https://m.fanfiction.net/';
-        this.version = '1.4.0';
+        this.version = '1.5.0';
         /** Where each page of the list on screen starts among the site's pages. */
         this.listing = {
             key: '',
@@ -321,6 +329,14 @@ var FanFictionNetPlugin = /** @class */ (function () {
                 value: '',
                 autocomplete: true,
                 type: filterInputs_1.FilterTypes.TextInput,
+            },
+            fandomPick: {
+                label: 'Matching fandoms',
+                value: '',
+                options: __spreadArray([
+                    { label: 'The closest to what I typed', value: '' }
+                ], POPULAR.map(function (path) { return _this.fandomOption(path); }), true),
+                type: filterInputs_1.FilterTypes.Picker,
             },
             section: {
                 label: 'Section (for smaller fandoms)',
@@ -432,8 +448,14 @@ var FanFictionNetPlugin = /** @class */ (function () {
                 ],
                 type: filterInputs_1.FilterTypes.Picker,
             },
+            cast: {
+                label: 'Characters (tap after choosing a fandom)',
+                value: {},
+                options: [],
+                type: filterInputs_1.FilterTypes.ExcludableCheckboxGroup,
+            },
             characters: {
-                label: 'Characters, with commas (choose a fandom first)',
+                label: 'Or type characters, with commas',
                 value: '',
                 autocomplete: true,
                 type: filterInputs_1.FilterTypes.TextInput,
@@ -444,16 +466,16 @@ var FanFictionNetPlugin = /** @class */ (function () {
                 type: filterInputs_1.FilterTypes.Switch,
             },
             noCharacters: {
-                label: 'Without characters, with commas',
+                label: 'Or type characters to leave out',
                 value: '',
                 autocomplete: true,
                 type: filterInputs_1.FilterTypes.TextInput,
             },
             world: {
-                label: 'World (needs a fandom), such as Marauders',
+                label: 'World (tap after choosing a fandom)',
                 value: '',
-                autocomplete: true,
-                type: filterInputs_1.FilterTypes.TextInput,
+                options: [{ label: 'All', value: '' }],
+                type: filterInputs_1.FilterTypes.Picker,
             },
         };
     }
@@ -760,8 +782,11 @@ var FanFictionNetPlugin = /** @class */ (function () {
             ((_c = $.html().match(/\bcid1\s*[:=]\s*(\d+)/)) === null || _c === void 0 ? void 0 : _c[1]) ||
             '';
         var form = { id: id, characters: options('c1'), worlds: options('v1') };
-        if (id || form.characters.length)
+        if (id || form.characters.length) {
             this.forms[fandom] = form;
+            if (fandom === this.currentFandom)
+                this.showForm(form);
+        }
     };
     FanFictionNetPlugin.prototype.form = function (fandom) {
         var _this = this;
@@ -856,14 +881,14 @@ var FanFictionNetPlugin = /** @class */ (function () {
     };
     FanFictionNetPlugin.prototype.popularNovels = function (pageNo_1, _a) {
         return __awaiter(this, arguments, void 0, function (pageNo, _b) {
-            var value, time, days, chosen, byDate, ended, sort, title, author, crossovers, fandom, inFandom, keep_1, extra_1, add, done, id, _c, keep_2, keep_3, _d;
-            var _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w;
+            var value, time, days, chosen, byDate, ended, sort, title, author, crossovers, typed, picked, usePicked, fandom, _c, withCast, withoutCast, characters_1, isHere, inFandom, keep_1, extra_1, add, done, id, _d, keep_2, keep_3, _e;
+            var _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
             var showLatestNovels = _b.showLatestNovels, filters = _b.filters;
-            return __generator(this, function (_x) {
-                switch (_x.label) {
+            return __generator(this, function (_4) {
+                switch (_4.label) {
                     case 0:
                         value = function (name) { var _a; return ((_a = filters === null || filters === void 0 ? void 0 : filters[name]) === null || _a === void 0 ? void 0 : _a.value) || ''; };
-                        time = ((_e = filters === null || filters === void 0 ? void 0 : filters.time) === null || _e === void 0 ? void 0 : _e.value) || '';
+                        time = ((_f = filters === null || filters === void 0 ? void 0 : filters.time) === null || _f === void 0 ? void 0 : _f.value) || '';
                         days = DAYS[Number(time) % 10];
                         chosen = {
                             rating: value('rating'),
@@ -872,10 +897,10 @@ var FanFictionNetPlugin = /** @class */ (function () {
                             genre: value('genre'),
                             genre2: value('genre2'),
                             noGenre: value('noGenre'),
-                            length: LENGTHS[((_f = filters === null || filters === void 0 ? void 0 : filters.length) === null || _f === void 0 ? void 0 : _f.value) || ''],
-                            characters: list((_g = filters === null || filters === void 0 ? void 0 : filters.characters) === null || _g === void 0 ? void 0 : _g.value),
-                            noCharacters: list((_h = filters === null || filters === void 0 ? void 0 : filters.noCharacters) === null || _h === void 0 ? void 0 : _h.value),
-                            pairing: !!((_j = filters === null || filters === void 0 ? void 0 : filters.pairing) === null || _j === void 0 ? void 0 : _j.value),
+                            length: LENGTHS[((_g = filters === null || filters === void 0 ? void 0 : filters.length) === null || _g === void 0 ? void 0 : _g.value) || ''],
+                            characters: list((_h = filters === null || filters === void 0 ? void 0 : filters.characters) === null || _h === void 0 ? void 0 : _h.value),
+                            noCharacters: list((_j = filters === null || filters === void 0 ? void 0 : filters.noCharacters) === null || _j === void 0 ? void 0 : _j.value),
+                            pairing: !!((_k = filters === null || filters === void 0 ? void 0 : filters.pairing) === null || _k === void 0 ? void 0 : _k.value),
                             date: Number(time) > 10 ? 'published' : 'updated',
                             since: days ? Math.floor(Date.now() / 1000) - days * 86400 : 0,
                         };
@@ -889,15 +914,45 @@ var FanFictionNetPlugin = /** @class */ (function () {
                             ? byDate
                             : showLatestNovels
                                 ? '1'
-                                : ((_k = filters === null || filters === void 0 ? void 0 : filters.sort) === null || _k === void 0 ? void 0 : _k.value) || '4';
-                        title = ((_m = (_l = filters === null || filters === void 0 ? void 0 : filters.title) === null || _l === void 0 ? void 0 : _l.value) === null || _m === void 0 ? void 0 : _m.trim()) || '';
-                        author = ((_p = (_o = filters === null || filters === void 0 ? void 0 : filters.author) === null || _o === void 0 ? void 0 : _o.value) === null || _p === void 0 ? void 0 : _p.trim()) || '';
-                        crossovers = ((_q = filters === null || filters === void 0 ? void 0 : filters.crossovers) === null || _q === void 0 ? void 0 : _q.value) || '';
-                        return [4 /*yield*/, this.findFandom(((_r = filters === null || filters === void 0 ? void 0 : filters.fandom) === null || _r === void 0 ? void 0 : _r.value) || '', ((_s = filters === null || filters === void 0 ? void 0 : filters.section) === null || _s === void 0 ? void 0 : _s.value) || '')];
-                    case 1:
-                        fandom = _x.sent();
-                        if (fandom)
+                                : ((_l = filters === null || filters === void 0 ? void 0 : filters.sort) === null || _l === void 0 ? void 0 : _l.value) || '4';
+                        title = ((_o = (_m = filters === null || filters === void 0 ? void 0 : filters.title) === null || _m === void 0 ? void 0 : _m.value) === null || _o === void 0 ? void 0 : _o.trim()) || '';
+                        author = ((_q = (_p = filters === null || filters === void 0 ? void 0 : filters.author) === null || _p === void 0 ? void 0 : _p.value) === null || _q === void 0 ? void 0 : _q.trim()) || '';
+                        crossovers = ((_r = filters === null || filters === void 0 ? void 0 : filters.crossovers) === null || _r === void 0 ? void 0 : _r.value) || '';
+                        typed = ((_t = (_s = filters === null || filters === void 0 ? void 0 : filters.fandom) === null || _s === void 0 ? void 0 : _s.value) === null || _t === void 0 ? void 0 : _t.trim()) || '';
+                        picked = ((_u = filters === null || filters === void 0 ? void 0 : filters.fandomPick) === null || _u === void 0 ? void 0 : _u.value) || '';
+                        usePicked = !!picked &&
+                            (!typed ||
+                                typed === picked ||
+                                plain(this.fandomTitle(picked)).indexOf(plain(typed)) !== -1);
+                        if (!usePicked) return [3 /*break*/, 1];
+                        _c = picked;
+                        return [3 /*break*/, 3];
+                    case 1: return [4 /*yield*/, this.findFandom(typed, ((_v = filters === null || filters === void 0 ? void 0 : filters.section) === null || _v === void 0 ? void 0 : _v.value) || '')];
+                    case 2:
+                        _c = _4.sent();
+                        _4.label = 3;
+                    case 3:
+                        fandom = _c;
+                        if (fandom) {
                             this.currentFandom = fandom;
+                            if (this.forms[fandom])
+                                this.showForm(this.forms[fandom]);
+                        }
+                        withCast = ((_x = (_w = filters === null || filters === void 0 ? void 0 : filters.cast) === null || _w === void 0 ? void 0 : _w.value) === null || _x === void 0 ? void 0 : _x.include) || [];
+                        withoutCast = ((_z = (_y = filters === null || filters === void 0 ? void 0 : filters.cast) === null || _y === void 0 ? void 0 : _y.value) === null || _z === void 0 ? void 0 : _z.exclude) || [];
+                        if (!(fandom && (withCast.length || withoutCast.length))) return [3 /*break*/, 5];
+                        return [4 /*yield*/, this.form(fandom)];
+                    case 4:
+                        characters_1 = (_4.sent()).characters;
+                        isHere = function (name) {
+                            return characters_1.some(function (option) { return option.name === name; });
+                        };
+                        withCast = withCast.filter(isHere);
+                        withoutCast = withoutCast.filter(isHere);
+                        _4.label = 5;
+                    case 5:
+                        chosen.characters = __spreadArray(__spreadArray([], chosen.characters, true), withCast, true);
+                        chosen.noCharacters = __spreadArray(__spreadArray([], chosen.noCharacters, true), withoutCast, true);
                         inFandom = fandom
                             ? function (row) {
                                 return !row.fandom ||
@@ -908,23 +963,23 @@ var FanFictionNetPlugin = /** @class */ (function () {
                             keep_1 = this.keep(chosen, []);
                             return [2 /*return*/, this.byAuthor(author, title, pageNo, function (row) { return (!keep_1 || keep_1(row)) && (!inFandom || inFandom(row)); })];
                         }
-                        if (!title) return [3 /*break*/, 5];
+                        if (!title) return [3 /*break*/, 9];
                         extra_1 = '';
                         add = function (name, param) {
                             if (param)
                                 extra_1 += "&".concat(name, "=").concat(param);
                         };
                         done = ['rating', 'language', 'status', 'genre'];
-                        if (!fandom) return [3 /*break*/, 3];
+                        if (!fandom) return [3 /*break*/, 7];
                         return [4 /*yield*/, this.form(fandom)];
-                    case 2:
-                        _c = (_x.sent()).id;
-                        return [3 /*break*/, 4];
-                    case 3:
-                        _c = '';
-                        _x.label = 4;
-                    case 4:
-                        id = _c;
+                    case 6:
+                        _d = (_4.sent()).id;
+                        return [3 /*break*/, 8];
+                    case 7:
+                        _d = '';
+                        _4.label = 8;
+                    case 8:
+                        id = _d;
                         add('categoryid', id);
                         keep_2 = this.keep(chosen, done);
                         if (chosen.rating !== '10')
@@ -932,26 +987,26 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         add('languageid', chosen.language);
                         add('statusid', chosen.status);
                         add('genreid', chosen.genre);
-                        add('words', (_t = chosen.length) === null || _t === void 0 ? void 0 : _t.words);
+                        add('words', (_0 = chosen.length) === null || _0 === void 0 ? void 0 : _0.words);
                         add('formatid', crossovers || (CROSSOVERS.test(fandom) ? '1' : ''));
                         add('sort', { 1: 'dateupdate', 2: 'datesubmit' }[sort]);
-                        return [2 /*return*/, this.byTitle(title, pageNo, extra_1, ((_u = filters === null || filters === void 0 ? void 0 : filters.match) === null || _u === void 0 ? void 0 : _u.value) || 'title', 
+                        return [2 /*return*/, this.byTitle(title, pageNo, extra_1, ((_1 = filters === null || filters === void 0 ? void 0 : filters.match) === null || _1 === void 0 ? void 0 : _1.value) || 'title', 
                             // Without the fandom's number, the rows themselves tell.
                             inFandom && !id ? function (row) { return (!keep_2 || keep_2(row)) && inFandom(row); } : keep_2, ended)];
-                    case 5:
-                        if (!!fandom) return [3 /*break*/, 7];
+                    case 9:
+                        if (!!fandom) return [3 /*break*/, 11];
                         // Without a fandom the site only offers "Just In", which is one page.
                         if (pageNo > 1)
                             return [2 /*return*/, []];
                         keep_3 = this.keep(chosen, []);
-                        _d = this.rows;
+                        _e = this.rows;
                         return [4 /*yield*/, this.page("".concat(this.site, "j/0/2/0/"))];
-                    case 6: return [2 /*return*/, _d.apply(this, [_x.sent()])
+                    case 10: return [2 /*return*/, _e.apply(this, [_4.sent()])
                             .filter(function (row) { return !keep_3 || keep_3(row); })
                             .map(function (row) { return row.novel; })];
-                    case 7: return [2 /*return*/, this.byFandom(fandom, pageNo, chosen, sort, {
+                    case 11: return [2 /*return*/, this.byFandom(fandom, pageNo, chosen, sort, {
                             crossovers: crossovers,
-                            world: ((_w = (_v = filters === null || filters === void 0 ? void 0 : filters.world) === null || _v === void 0 ? void 0 : _v.value) === null || _w === void 0 ? void 0 : _w.trim()) || '',
+                            world: ((_3 = (_2 = filters === null || filters === void 0 ? void 0 : filters.world) === null || _2 === void 0 ? void 0 : _2.value) === null || _3 === void 0 ? void 0 : _3.trim()) || '',
                             time: time,
                             ended: ended,
                         })];
@@ -963,22 +1018,22 @@ var FanFictionNetPlugin = /** @class */ (function () {
         return __awaiter(this, void 0, void 0, function () {
             var path, id, query, add, done, form_1, address;
             var _this = this;
-            var _a;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var _a, _b;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         path = fandom;
                         if (!(more.crossovers === '1' && !CROSSOVERS.test(fandom))) return [3 /*break*/, 2];
                         return [4 /*yield*/, this.form(fandom)];
                     case 1:
-                        id = (_b.sent()).id;
+                        id = (_c.sent()).id;
                         if (!id) {
                             throw (0, pluginError_1.createPluginError)(pluginError_1.PluginError.InvalidResponse, {
                                 message: 'FanFiction.net lists no crossovers for this fandom.',
                             });
                         }
                         path = "".concat(fandom.replace(/^.*\//, ''), "-Crossovers/").concat(id, "/0");
-                        _b.label = 2;
+                        _c.label = 2;
                     case 2:
                         query = "srt=".concat(sort, "&r=").concat(chosen.rating || '10');
                         add = function (name, param) {
@@ -999,17 +1054,16 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         if (!(chosen.characters.length || more.world)) return [3 /*break*/, 4];
                         return [4 /*yield*/, this.form(path)];
                     case 3:
-                        form_1 = _b.sent();
+                        form_1 = _c.sent();
                         chosen.characters.slice(0, 4).forEach(function (name, index) {
                             add("c".concat(index + 1), _this.pick('character', name, form_1.characters));
                         });
-                        if (more.world)
-                            add('v1', this.pick('world', more.world, form_1.worlds));
+                        add('v1', (_b = form_1.worlds.find(function (world) { return world.name === more.world; })) === null || _b === void 0 ? void 0 : _b.value);
                         if (chosen.pairing && chosen.characters.length > 1)
                             add('pm', '1');
                         if (chosen.characters.length <= 4)
                             done.push('characters');
-                        _b.label = 4;
+                        _c.label = 4;
                     case 4:
                         address = "".concat(path, "/?").concat(query);
                         return [2 /*return*/, this.listed(address, pageNo, function (sitePage) { return __awaiter(_this, void 0, void 0, function () {
@@ -1106,10 +1160,47 @@ var FanFictionNetPlugin = /** @class */ (function () {
             });
         });
     };
+    /**
+     * LNReader 2.1.5 makes a list of suggestions but never shows it, so they are
+     * also put in lists of their own. The app reads those lists again whenever one
+     * is opened, as long as the filter stays the same object.
+     */
+    FanFictionNetPlugin.prototype.showFandoms = function (paths) {
+        var _this = this;
+        var pick = this.filters.fandomPick;
+        var before = pick.options.slice(1);
+        // The app does not ask twice for the same text, so older answers stay.
+        pick.options = __spreadArray(__spreadArray([
+            pick.options[0]
+        ], paths.map(function (path) { return _this.fandomOption(path); }), true), before.filter(function (option) { return paths.indexOf(option.value) === -1; }), true).slice(0, 80);
+    };
+    FanFictionNetPlugin.prototype.showForm = function (form, first) {
+        if (first === void 0) { first = []; }
+        var _a = this.filters, cast = _a.cast, world = _a.world;
+        var title = this.fandomTitle(this.currentFandom);
+        var names = form.characters
+            .map(function (option) { return option.name; })
+            .filter(function (name, index, all) { return all.indexOf(name) === index; });
+        cast.label = "Characters of ".concat(title);
+        cast.options = __spreadArray(__spreadArray([], first, true), names.filter(function (name) { return first.indexOf(name) === -1; }), true).map(function (name) { return ({ label: name, value: name }); });
+        world.label = "World of ".concat(title);
+        world.options = __spreadArray([
+            { label: 'All', value: '' }
+        ], form.worlds.map(function (_a) {
+            var name = _a.name;
+            return ({ label: name, value: name });
+        }), true);
+    };
+    FanFictionNetPlugin.prototype.fandomOption = function (path) {
+        return {
+            label: "".concat(this.fandomTitle(path), " (").concat(SECTIONS[path.split('/')[0]], ")"),
+            value: path,
+        };
+    };
     /** Suggests what can be typed in a filter. */
     FanFictionNetPlugin.prototype.getFilterSuggestions = function (filterKey, query) {
         return __awaiter(this, void 0, void 0, function () {
-            var fandom, form, typed, last, before;
+            var fandom, form, typed, last, before, found;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1121,12 +1212,12 @@ var FanFictionNetPlugin = /** @class */ (function () {
                         return [4 /*yield*/, this.form(fandom)];
                     case 1:
                         form = _a.sent();
-                        if (filterKey === 'world')
-                            return [2 /*return*/, this.suggest(fandom, form.worlds, query)];
                         typed = query.split(',');
                         last = typed.pop() || '';
                         before = list(typed.join(','));
-                        return [2 /*return*/, this.suggest(fandom, form.characters.filter(function (option) { return before.indexOf(option.name) === -1; }), last).map(function (_a) {
+                        found = this.suggest(fandom, form.characters.filter(function (option) { return before.indexOf(option.name) === -1; }), last);
+                        this.showForm(form, found.map(function (option) { return option.value; }));
+                        return [2 /*return*/, found.map(function (_a) {
                                 var label = _a.label, value = _a.value;
                                 return ({
                                     label: label,
@@ -1141,8 +1232,20 @@ var FanFictionNetPlugin = /** @class */ (function () {
         var _this = this;
         var path = this.fandomPath(query);
         var found = path ? [path] : this.bigFandoms(query);
-        if (found.length)
+        if (found.length) {
             this.currentFandom = found[0];
+            var form = this.forms[found[0]];
+            if (form)
+                this.showForm(form);
+            if (!path) {
+                this.showFandoms(found.slice(0, 20));
+                // Its characters are read once the typing seems to be over.
+                clearTimeout(this.formTimer);
+                this.formTimer = setTimeout(function () {
+                    _this.form(found[0]).catch(function () { return undefined; });
+                }, TYPING_MS);
+            }
+        }
         if (path) {
             // Its characters are likely to be asked for next.
             this.form(path).catch(function () { return undefined; });
@@ -1150,10 +1253,7 @@ var FanFictionNetPlugin = /** @class */ (function () {
             // fandom that is chosen a second time must be noticed too.
             throw new Error('This fandom is chosen already.');
         }
-        return found.slice(0, 20).map(function (value) { return ({
-            label: "".concat(_this.fandomTitle(value), " (").concat(SECTIONS[value.split('/')[0]], ")"),
-            value: value,
-        }); });
+        return found.slice(0, 20).map(function (value) { return _this.fandomOption(value); });
     };
     FanFictionNetPlugin.prototype.fandomTitle = function (path) {
         return decodeURIComponent(path.replace(CROSSOVERS_END, '').replace(/^.*\//, '')).replace(/-/g, ' ');
