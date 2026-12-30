@@ -3,6 +3,7 @@ import { Filters, FilterTypes } from '@libs/filterInputs';
 import { NovelStatus } from '@libs/novelStatus';
 import {
   assertNoChallenge,
+  checkResponse,
   createPluginError,
   PluginError,
 } from '@libs/pluginError';
@@ -10,20 +11,17 @@ import { Plugin } from '@/types/plugin';
 import { CheerioAPI, load as parseHTML } from 'cheerio';
 
 /**
- * fanfiction.net: a page is asked for directly first, which is quick. Cloudflare
- * may refuse that, and then the app's hidden WebView reads it
- * (`fetchViaWebview`): slower, because it waits for the page's ads as well. A
- * check that needs the person is reported as `Captcha`, for them to pass in the
- * WebView; the plugin never tries to.
+ * fanfiction.net: Cloudflare refuses plain requests, so the app's hidden
+ * WebView reads the pages (`fetchViaWebview`). Do not try a plain request
+ * first: it shares the WebView's cookies, and pages stopped loading when a
+ * version did. A check that needs the person is reported as `Captcha`, for them
+ * to pass in the WebView; the plugin never tries to.
  *
  * Paths: `s/<id>` for a story and `s/<id>/<n>` for a chapter. The site adds a
  * title slug to its links, which changes when a story is renamed, so it is
  * left out. A story has no page of its own: chapter 1 carries its details.
  */
-const DIRECT_TIMEOUT_MS = 8000;
-const WEBVIEW_TIMEOUT_MS = 60000;
-/** How long to go straight to the WebView after a direct request is refused. */
-const DIRECT_RETRY_MS = 10 * 60 * 1000;
+const WEBVIEW_TIMEOUT_MS = 30000;
 /** Opening a story asks for the same page as its first chapter. */
 const RECENT_PAGE_MS = 2 * 60 * 1000;
 const RECENT_PAGES = 4;
@@ -61,54 +59,45 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
   name = 'FanFiction.net';
   icon = 'src/en/fanfictionnet/icon.png';
   site = 'https://www.fanfiction.net/';
-  version = '1.1.0';
+  version = '1.1.1';
 
-  private directBlockedUntil = 0;
   private recentPages: { url: string; html: string; time: number }[] = [];
 
-  /** The page's HTML, or undefined when the site does not give it directly. */
-  private async directHtml(url: string): Promise<string | undefined> {
-    if (Date.now() < this.directBlockedUntil) return undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const html = await Promise.race([
-        fetchApi(url).then(res => (res.ok ? res.text() : '')),
-        new Promise<string>(resolve => {
-          timer = setTimeout(() => resolve(''), DIRECT_TIMEOUT_MS);
-        }),
-      ]);
-      if (html && parseHTML(html)(PAGE_READY).length) return html;
-    } catch {
-      // The WebView may still get through.
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
-    }
-    this.directBlockedUntil = Date.now() + DIRECT_RETRY_MS;
-    return undefined;
+  /** Says what the app was given instead, so that a report can be acted on. */
+  private noPage(url: string, seen: string, started: number): Error {
+    const seconds = Math.round((Date.now() - started) / 1000);
+    const address = url.replace(this.site, '/');
+    return createPluginError(PluginError.Captcha, {
+      status: 403,
+      message: `FanFiction.net did not give this page. Open it in the WebView, then try again. [${this.version} ${address} ${seconds}s: ${seen}]`,
+      url,
+    });
   }
 
-  private async webviewHtml(url: string): Promise<string> {
+  private async load(url: string): Promise<string> {
+    const started = Date.now();
     if (typeof fetchViaWebview !== 'function') {
-      throw createPluginError(PluginError.Captcha, { status: 403, url });
+      const response = await fetchApi(url);
+      checkResponse(response);
+      const html = await response.text();
+      assertNoChallenge(html, url, response.url);
+      return html;
     }
     let html: string;
     try {
       const res = await fetchViaWebview(url, {
         waitForSelector: PAGE_READY,
         timeoutMs: WEBVIEW_TIMEOUT_MS,
-        settleMs: 0,
       });
       html = res.html;
-    } catch {
-      throw createPluginError(PluginError.NetworkError, {
-        message:
-          'FanFiction.net took too long to answer. Try again, or open it in the WebView.',
-        url,
-      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw this.noPage(url, reason, started);
     }
-    assertNoChallenge(html, url, url);
-    if (!parseHTML(html)(PAGE_READY).length) {
-      throw createPluginError(PluginError.Captcha, { status: 403, url });
+    const $ = parseHTML(html);
+    if (!$(PAGE_READY).length) {
+      const title = $('title').first().text().trim() || 'no title';
+      throw this.noPage(url, `"${title}"`, started);
     }
     return html;
   }
@@ -120,7 +109,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     );
     const recent = this.recentPages.find(page => page.url === url);
     if (recent) return parseHTML(recent.html);
-    const html = (await this.directHtml(url)) ?? (await this.webviewHtml(url));
+    const html = await this.load(url);
     this.recentPages = [
       { url, html, time: Date.now() },
       ...this.recentPages,

@@ -16,7 +16,7 @@ ${options}<div id="storytextp"><div id="storytext">${body}</div></div>${options}
 const select =
   '<select id="chap_select" name="chapter"><option value="1" selected>1. The Bell</option><option value="2">2. Fog</option></select>';
 
-async function withPages(pages, direct = false) {
+async function withPages(pages) {
   const asked = [];
   const plugin = await loadPluginInstance('plugins/english/fanfictionnet.ts', {
     overrides: {
@@ -25,11 +25,7 @@ async function withPages(pages, direct = false) {
           asked.push(url);
           return { ok: true, html: pages[url] ?? wrap('Story Not Found') };
         },
-        fetchApi: async url => {
-          if (!direct) return { ok: false, status: 403 };
-          asked.push(`direct ${url}`);
-          return { ok: true, text: async () => pages[url] };
-        },
+        fetchApi: async () => assert.fail('must use the WebView'),
       },
     },
   });
@@ -138,14 +134,13 @@ test('finds the stories of a writer, without their favorites', async () => {
   );
 });
 
-test('asks directly first, and loads chapter 1 once', async () => {
-  const { plugin, asked } = await withPages(
-    { [first]: story('<p>Hi</p>', select) },
-    true,
-  );
+test('loads chapter 1 once when a story is opened', async () => {
+  const { plugin, asked } = await withPages({
+    [first]: story('<p>Hi</p>', select),
+  });
   await plugin.parseNovel('s/555');
   assert.equal(await plugin.parseChapter('s/555/1'), '<p>Hi</p>');
-  assert.deepEqual(asked, [`direct ${first}`]);
+  assert.deepEqual(asked, [first]);
 });
 
 test('reports a missing story and a human check', async () => {
@@ -154,5 +149,5 @@ test('reports a missing story and a human check', async () => {
       '<html><head><title>Just a moment...</title></head><body></body></html>',
   });
   await assert.rejects(plugin.parseNovel('s/404'), { status: 404 });
-  await assert.rejects(plugin.parseNovel('s/1'), /open in webview/);
+  await assert.rejects(plugin.parseNovel('s/1'), /Just a moment/);
 });
