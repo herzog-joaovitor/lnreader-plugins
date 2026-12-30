@@ -16,7 +16,7 @@ ${options}<div id="storytextp"><div id="storytext">${body}</div></div>${options}
 const select =
   '<select id="chap_select" name="chapter"><option value="1" selected>1. The Bell</option><option value="2">2. Fog</option></select>';
 
-async function withPages(pages) {
+async function withPages(pages, direct = false) {
   const asked = [];
   const plugin = await loadPluginInstance('plugins/english/fanfictionnet.ts', {
     overrides: {
@@ -25,7 +25,11 @@ async function withPages(pages) {
           asked.push(url);
           return { ok: true, html: pages[url] ?? wrap('Story Not Found') };
         },
-        fetchApi: async () => assert.fail('must use the WebView'),
+        fetchApi: async url => {
+          if (!direct) return { ok: false, status: 403 };
+          asked.push(`direct ${url}`);
+          return { ok: true, text: async () => pages[url] };
+        },
       },
     },
   });
@@ -78,7 +82,7 @@ test('lists, searches and opens a pasted link', async () => {
     '<div class="z-list zhover"><a class="stitle" href="/s/555/1/Lantern-Keeper"><img class="lazy cimage" src="/x.jpg" data-original="/image/75/75/">Lantern Keeper</a> <a href="/s/555/2/Lantern-Keeper">»</a> by <a href="/u/9/Mira">Mira</a></div>',
   );
   const search =
-    'https://www.fanfiction.net/search/?ready=1&type=story&keywords=lantern%20keeper&ppage=1';
+    'https://www.fanfiction.net/search/?ready=1&keywords=lantern%20keeper&type=story&match=title&ppage=1';
   const fandom = 'https://www.fanfiction.net/book/Harry-Potter/?srt=4&r=10&p=2';
   const { plugin, asked } = await withPages({
     [search]: list,
@@ -96,9 +100,52 @@ test('lists, searches and opens a pasted link', async () => {
   const filters = structuredClone(plugin.filters);
   filters.fandom.value = 'https://m.fanfiction.net/book/Harry-Potter/?p=1';
   assert.deepEqual(await plugin.popularNovels(2, { filters }), expected);
+  filters.title.value = 'lantern keeper';
+  assert.deepEqual(await plugin.popularNovels(1, { filters }), expected);
   const link = 'https://m.fanfiction.net/s/555/2/Lantern-Keeper';
-  assert.equal((await plugin.searchNovels(link, 1))[0].path, 's/555');
-  assert.deepEqual(asked, [search, fandom, first]);
+  assert.deepEqual(await plugin.searchNovels(link, 1), [
+    { name: 'Lantern Keeper', path: 's/555' },
+  ]);
+  // The second title search and the full link need no request.
+  assert.deepEqual(asked, [search, fandom]);
+});
+
+test('finds the stories of a writer, without their favorites', async () => {
+  const site = 'https://www.fanfiction.net/';
+  const row = (kind, id, name) =>
+    `<div class="z-list ${kind}"><a class="stitle" href="/s/${id}/1/x">${name}</a></div>`;
+  const { plugin } = await withPages({
+    [`${site}search/?ready=1&keywords=less%20wrong&type=writer&ppage=1`]: wrap(
+      '<a href="/u/8/Less-Wrongs">Less Wrongs</a><a href="/u/7/Less-Wrong">Less Wrong 1 2/2010</a>',
+    ),
+    [`${site}u/7/`]: wrap(
+      row('mystories', 1, 'Mine') +
+        row('mystories', 2, 'Other') +
+        row('favstories', 3, 'Not mine'),
+    ),
+  });
+  const names = async (...args) =>
+    (await plugin.searchNovels(...args)).map(novel => novel.name);
+  assert.deepEqual(await names('author: less wrong', 1), ['Mine', 'Other']);
+  assert.deepEqual(await names('author: less wrong', 2), []);
+  const filters = structuredClone(plugin.filters);
+  filters.author.value = 'less wrong';
+  filters.title.value = 'mine';
+  const both = await plugin.popularNovels(1, { filters });
+  assert.deepEqual(
+    both.map(novel => novel.path),
+    ['s/1'],
+  );
+});
+
+test('asks directly first, and loads chapter 1 once', async () => {
+  const { plugin, asked } = await withPages(
+    { [first]: story('<p>Hi</p>', select) },
+    true,
+  );
+  await plugin.parseNovel('s/555');
+  assert.equal(await plugin.parseChapter('s/555/1'), '<p>Hi</p>');
+  assert.deepEqual(asked, [`direct ${first}`]);
 });
 
 test('reports a missing story and a human check', async () => {
