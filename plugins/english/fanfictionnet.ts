@@ -11,21 +11,25 @@ import { Plugin } from '@/types/plugin';
 import { CheerioAPI, load as parseHTML } from 'cheerio';
 
 /**
- * fanfiction.net: Cloudflare refuses plain requests, so the app's hidden
- * WebView reads the pages (`fetchViaWebview`). Do not try a plain request
- * first: it shares the WebView's cookies, and pages stopped loading when a
- * version did. A check that needs the person is reported as `Captcha`, for them
- * to pass in the WebView; the plugin never tries to.
+ * fanfiction.net, read from its mobile site. Phones asking for the desktop site
+ * can be sent to the mobile one, and the app's hidden WebView does not follow a
+ * page to another address: it waits until it times out.
+ *
+ * Cloudflare refuses plain requests, so that WebView (`fetchViaWebview`) reads
+ * every page. A check that needs the person is reported as `Captcha`, for them
+ * to pass in the visible WebView; the plugin never tries to.
  *
  * Paths: `s/<id>` for a story and `s/<id>/<n>` for a chapter. The site adds a
  * title slug to its links, which changes when a story is renamed, so it is
- * left out. A story has no page of its own: chapter 1 carries its details.
+ * left out. A story has no page of its own: chapter 1 carries its details. The
+ * mobile site numbers chapters without naming them, and shows the summary only
+ * in lists.
  */
 const WEBVIEW_TIMEOUT_MS = 30000;
 /** Opening a story asks for the same page as its first chapter. */
 const RECENT_PAGE_MS = 2 * 60 * 1000;
 const RECENT_PAGES = 4;
-const PAGE_READY = '#content_wrapper_inner';
+const PAGE_READY = '#content';
 
 const GENRES = [
   'Adventure',
@@ -58,9 +62,11 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
   id = 'fanfictionnet';
   name = 'FanFiction.net';
   icon = 'src/en/fanfictionnet/icon.png';
-  site = 'https://www.fanfiction.net/';
-  version = '1.1.1';
+  site = 'https://m.fanfiction.net/';
+  version = '1.2.0';
 
+  private lastPage = { list: '', first: '' };
+  private summaries: Record<string, string> = {};
   private recentPages: { url: string; html: string; time: number }[] = [];
 
   /** Says what the app was given instead, so that a report can be acted on. */
@@ -121,29 +127,45 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     return link?.match(/(?:^|\/)s\/(\d+)(?:[/?#]|$)/)?.[1];
   }
 
-  private absolute(src: string | undefined): string | undefined {
-    return src ? new URL(src, this.site).toString() : undefined;
-  }
-
-  private stories($: CheerioAPI, rows = '.z-list'): Plugin.NovelItem[] {
+  private stories($: CheerioAPI): Plugin.NovelItem[] {
     const novels: Plugin.NovelItem[] = [];
     const seen = new Set<string>();
-    $(rows).each((_, item) => {
-      const link = $(item).find('a.stitle').first();
-      const id = this.storyId(link.attr('href'));
-      const name = link.text().trim();
-      if (!id || !name || seen.has(id)) return;
-      seen.add(id);
-      novels.push({
-        name,
-        path: `s/${id}`,
-        // `src` is a placeholder until the image is scrolled into view.
-        cover: this.absolute(
-          $(item).find('img.cimage').first().attr('data-original'),
-        ),
+    $(PAGE_READY)
+      .find('a[href*="/s/"]')
+      .each((_, el) => {
+        const link = $(el);
+        const id = this.storyId(link.attr('href'));
+        const name = link.text().trim();
+        // A second link, "»", goes to the story's last chapter.
+        if (!id || !name || name === '»' || seen.has(id)) return;
+        seen.add(id);
+        novels.push({ name, path: `s/${id}` });
+        const row = link.closest('.bs').clone();
+        row.find('a, img, .gray').remove();
+        const summary = row
+          .text()
+          .replace(/\s+/g, ' ')
+          .replace(/^\s*by\s/, '')
+          .trim();
+        if (summary) this.summaries[id] = summary;
       });
-    });
     return novels;
+  }
+
+  /** Ends a list when the site answers a page past the last one with that one. */
+  private nextStories(
+    $: CheerioAPI,
+    list: string,
+    pageNo: number,
+  ): Plugin.NovelItem[] {
+    const novels = this.stories($);
+    const first = novels.length ? novels[0].path : '';
+    const repeated =
+      pageNo > 1 &&
+      this.lastPage.list === list &&
+      this.lastPage.first === first;
+    this.lastPage = { list, first };
+    return repeated ? [] : novels;
   }
 
   /** Accepts `book/Harry-Potter` or the whole address of a fandom's page. */
@@ -184,9 +206,11 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     params.set('r', filters?.rating?.value || '10');
     if (filters?.language?.value) params.set('lan', filters.language.value);
     if (filters?.status?.value) params.set('s', filters.status.value);
-    params.set('p', String(pageNo));
-    return this.stories(
-      await this.page(`${this.site}${fandom}/?${params.toString()}`),
+    const list = `${fandom}/?${params.toString()}`;
+    return this.nextStories(
+      await this.page(`${this.site}${list}&p=${pageNo}`),
+      list,
+      pageNo,
     );
   }
 
@@ -206,7 +230,11 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     title: string,
     pageNo: number,
   ): Promise<Plugin.NovelItem[]> {
-    return this.stories(await this.search('story', title, pageNo));
+    return this.nextStories(
+      await this.search('story', title, pageNo),
+      `title ${title}`,
+      pageNo,
+    );
   }
 
   /**
@@ -245,11 +273,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     }
     const id = ids[pageNo - 1];
     if (!id) return [];
-    // The writer's favorites are on the same page, as `favstories`.
-    const novels = this.stories(
-      await this.page(`${this.site}u/${id}/`),
-      '.z-list.mystories',
-    );
+    const novels = this.stories(await this.page(`${this.site}u/${id}/?a=s`));
     const wanted = title.toLowerCase();
     return novels.filter(
       novel => novel.name.toLowerCase().indexOf(wanted) !== -1,
@@ -271,7 +295,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       // The link names the story, so it can be offered without loading it.
       if (story[2]) return [{ name: story[2].replace(/-+/g, ' '), path }];
       const novel = await this.parseNovel(path);
-      return [{ name: novel.name, path, cover: novel.cover }];
+      return [{ name: novel.name, path }];
     }
     const author = term.match(/^(?:author|by):\s*(.+)$/i)?.[1];
     if (author || /fanfiction\.net\/u\/\d+/i.test(term)) {
@@ -289,7 +313,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
   ): Promise<CheerioAPI> {
     const url = `${this.site}s/${id}/${chapter}/`;
     const $ = await this.page(url);
-    if (!$('#storytext').length) {
+    if (!$('#storycontent').length) {
       // The site answers a missing story or chapter with an ordinary page.
       const missing =
         /story not found|unable to locate story|chapter not found/i.test(
@@ -309,67 +333,63 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       throw createPluginError(PluginError.NovelNotFound, { url: novelPath });
     }
     const $ = await this.storyPage(id, '1', PluginError.NovelNotFound);
-    const profile = $('#profile_top');
-    const details = profile.find('span.xgray').first();
-    // "Rated: Fiction T - English - Humor/Romance - [A, B] C - Chapters: 3 - ..."
-    const parts = details
-      .text()
-      .split(/\s+-\s+/)
-      .map(part => part.trim());
-    const isGenres = (part: string) =>
-      part
-        .replace('Hurt/Comfort', 'Hurt-Comfort')
-        .split('/')
-        .every(
-          genre =>
-            GENRES.indexOf(genre.replace('Hurt-Comfort', 'Hurt/Comfort')) !==
-            -1,
-        );
-    // A story without a genre has its characters there instead.
-    const genres = parts[2] && isGenres(parts[2]) ? parts[2] : '';
-    // The last link is the fandom; the one before it is its section.
-    const fandom = $('#pre_story_links a').last().text().trim();
+    const content = $(PAGE_READY).first();
+    const heading = content.find('div[align="center"]').first();
+    // "Rated: T, English, Mystery & Friendship, [A, B] C, Words: 142k+, ..."
+    const details = content.text().replace(/\s+/g, ' ');
+    const genres = (details.match(/Rated: [^,]+, [^,]+, ([^,]+),/)?.[1] || '')
+      .split(' & ')
+      .map(genre => genre.trim());
+    const isGenres = genres.every(genre => GENRES.indexOf(genre) !== -1);
+    // The first links after the heading are the section and the fandom.
+    const fandoms = content
+      .find('a')
+      .filter((_, el) => {
+        const href = ($(el).attr('href') || '')
+          .replace(/^https?:\/\/[^/]+/, '')
+          .replace(/^\/+|\/+$/g, '');
+        return FANDOM_SECTIONS.test(href) || /crossovers?\//i.test(href);
+      })
+      .map((_, el) => $(el).text().trim())
+      .toArray();
+    const complete =
+      /Status: Complete|, complete\b/i.test(details) ||
+      content.find('img[src*="script-attribute-c"]').length > 0;
 
     const novel: Plugin.SourceNovel = {
       path: `s/${id}`,
-      name: profile.find('b.xcontrast_txt').first().text().trim() || 'Untitled',
-      author: profile.find('a[href*="/u/"]').first().text().trim(),
-      cover: this.absolute(
-        profile.find('img.cimage').first().attr('data-original') ||
-          $('img.lazy.cimage').first().attr('data-original'),
-      ),
-      summary: profile.find('div.xcontrast_txt').first().text().trim(),
-      status: parts.some(part => /^Status:\s*Complete/i.test(part))
-        ? NovelStatus.Completed
-        : NovelStatus.Ongoing,
-      genres: [
-        fandom,
-        ...genres
-          .replace('Hurt/Comfort', 'Hurt-Comfort')
-          .split('/')
-          .map(genre => genre.replace('Hurt-Comfort', 'Hurt/Comfort')),
-      ]
+      name: heading.find('b').first().text().trim() || 'Untitled',
+      author: heading.find('a[href*="/u/"]').first().text().trim(),
+      summary: this.summaries[id],
+      status: complete ? NovelStatus.Completed : NovelStatus.Ongoing,
+      genres: [...fandoms, ...(isGenres ? genres : [])]
         .filter(Boolean)
         .join(', '),
     };
 
-    // The list is on the page twice, above and below the text.
-    const options = $('select[name="chapter"]').first().find('option');
+    // The page links to the last chapter and has a list of numbers to jump to.
+    let count = 1;
+    $('a[href*="/s/"]').each((_, el) => {
+      const link = ($(el).attr('href') || '').match(/\/s\/(\d+)\/(\d+)/);
+      if (link && link[1] === id) count = Math.max(count, Number(link[2]));
+    });
+    $('select[name="jump"] option').each((_, el) => {
+      count = Math.max(count, Number($(el).attr('value')) || 0);
+    });
+    const firstTitle = details.match(/ Chapter 1: (.+?)\s*$/)?.[1];
     const chapters: Plugin.ChapterItem[] = [];
-    options.each((_, option) => {
-      const number = parseInt($(option).attr('value') || '', 10);
-      if (isNaN(number)) return;
+    for (let number = 1; number <= count; number++) {
       chapters.push({
-        name: $(option).text().trim() || `Chapter ${number}`,
+        name:
+          number === 1 && firstTitle
+            ? `Chapter 1: ${firstTitle}`
+            : `Chapter ${number}`,
         path: `s/${id}/${number}`,
         chapterNumber: number,
       });
-    });
-    if (!chapters.length) {
-      chapters.push({ name: novel.name, path: `s/${id}/1`, chapterNumber: 1 });
     }
     // Dates are given for the story only: first published, then last updated.
-    const times = details
+    const times = content
       .find('span[data-xutime]')
       .map((_, el) => parseInt($(el).attr('data-xutime') || '', 10))
       .toArray()
@@ -377,7 +397,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
     if (times.length) {
       const iso = (time: number) => new Date(time * 1000).toISOString();
       chapters[0].releaseTime = iso(Math.min(...times));
-      chapters[chapters.length - 1].releaseTime = iso(Math.max(...times));
+      chapters[count - 1].releaseTime = iso(Math.max(...times));
     }
     novel.chapters = chapters;
     return novel;
@@ -392,7 +412,7 @@ class FanFictionNetPlugin implements Plugin.PluginBase {
       });
     }
     const $ = await this.storyPage(id, number, PluginError.ChapterNotFound);
-    const text = $('#storytext').first();
+    const text = $('#storycontent').first();
     text
       .find('script, style, ins, iframe, .google-auto-placed, .adsbygoogle')
       .remove();
