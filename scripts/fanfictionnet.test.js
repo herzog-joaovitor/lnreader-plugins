@@ -351,9 +351,51 @@ test('opens crossovers and finds smaller fandoms by name', async () => {
   );
   assert.deepEqual(small.names, ['Coin']);
   const { plugin, asked } = await withPages({});
-  const found = await plugin.getFilterSuggestions('fandom', 'pokemon');
-  assert.deepEqual(found, [
-    { label: 'Pokémon (Games)', value: 'game/Pok%C3%A9mon' },
-  ]);
+  const found = await plugin.getFilterSuggestions('fandom', 'pokem');
+  assert.deepEqual(found[0], {
+    label: 'Pokémon (Games)',
+    value: 'game/Pok%C3%A9mon',
+  });
   assert.equal(asked.length, 0);
+});
+
+test('suggests fandoms, characters and worlds', async () => {
+  const formPage = `${site}book/Harry-Potter/?&srt=4&r=10`;
+  const { plugin, asked } = await withPages({
+    [formPage]: wrap(form),
+    [`${site}anime/Naruto/?&srt=4&r=10`]: wrap(
+      '<select name="c1"><option value="5">Naruto U.</option></select>',
+    ),
+  });
+  const ask = async (key, text) => {
+    const found = await plugin.getFilterSuggestions(key, text);
+    return found.map(option => option.value);
+  };
+  await assert.rejects(ask('characters', 'har'), /fandom first/);
+  const har = await plugin.getFilterSuggestions('fandom', 'Har');
+  assert.deepEqual(har[0], {
+    label: 'Harry Potter (Books)',
+    value: 'book/Harry-Potter',
+  });
+  assert.equal((await ask('fandom', 'star wars'))[0], 'movie/Star-Wars');
+  assert.deepEqual(asked, []);
+
+  // The app asks once more with the choice itself, which loads its characters.
+  await assert.rejects(ask('fandom', 'book/Harry-Potter'));
+  assert.deepEqual(await ask('characters', 'har'), [
+    'Harriet P., ',
+    'Harry P., ',
+  ]);
+  assert.deepEqual(await ask('characters', 'Harry Potter'), ['Harry P., ']);
+  assert.deepEqual(await ask('noCharacters', 'Harry P., h'), [
+    'Harry P., Harriet P., ',
+    'Harry P., Hermione G., ',
+  ]);
+  assert.deepEqual(await ask('characters', 'Harry P.,'), []);
+  assert.deepEqual(await ask('world', 'mar'), ['Marauders']);
+  assert.deepEqual(asked, [formPage]);
+
+  await assert.rejects(ask('fandom', 'anime/Naruto'));
+  const [naruto] = await plugin.getFilterSuggestions('characters', 'nar');
+  assert.equal(naruto.label, 'Naruto U. (Naruto)');
 });
